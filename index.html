@@ -1,0 +1,781 @@
+
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>EWRIFING — Free AI &amp; Video Montage Studio</title>
+  <style>
+    :root { --bg:#0b0d17; --card:#141829; --border:#252b45; --accent:#6c5ce7; --accent-2:#00cec9; --text:#eef1f8; --muted:#939bb8; }
+    * { box-sizing:border-box; font-family:'Segoe UI',system-ui,sans-serif; }
+    body { margin:0; color:var(--text); min-height:100vh; padding:14px; background:radial-gradient(circle at top,#171c36 0%,var(--bg) 65%); display:flex; flex-direction:column; align-items:center; }
+    header { width:100%; max-width:980px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:10px; }
+    .brand-head { text-align:left; }
+    h1 { margin:0; font-size:2rem; letter-spacing:3px; background:linear-gradient(90deg,var(--accent-2),var(--accent)); -webkit-background-clip:text; -webkit-text-fill-color:transparent; }
+    .subtitle { color:var(--muted); font-size:0.86rem; margin-top:2px; }
+    .lang-switch { display:flex; gap:4px; background:#141829; border:1px solid var(--border); padding:4px; border-radius:10px; }
+    .lang-btn { background:transparent; color:var(--muted); border:none; padding:6px 12px; border-radius:7px; cursor:pointer; font-weight:700; font-size:0.82rem; }
+    .lang-btn.active { background:var(--accent); color:#fff; }
+    #globalErr { width:100%; max-width:980px; background:#441b22; color:#ffb3be; border:1px solid #8c2d3e; border-radius:10px; padding:10px 14px; margin-bottom:10px; display:none; font-size:0.9rem; }
+    .app { width:100%; max-width:980px; background:var(--card); border:1px solid var(--border); border-radius:18px; padding:16px; box-shadow:0 20px 50px rgba(0,0,0,0.45); }
+    .tabs { display:flex; flex-wrap:wrap; gap:8px; margin-bottom:14px; border-bottom:1px solid var(--border); padding-bottom:12px; }
+    .tab-btn { background:#1b2038; color:var(--muted); border:1px solid var(--border); padding:9px 14px; border-radius:10px; cursor:pointer; font-weight:600; font-size:0.92rem; }
+    .tab-btn.active { background:linear-gradient(135deg,var(--accent),#4834d4); color:#fff; border-color:transparent; }
+    .panel { display:none; }
+    .panel.active { display:block; }
+    textarea, input[type="text"], input[type="password"], select { width:100%; background:#0e1222; color:var(--text); border:1px solid var(--border); border-radius:10px; padding:9px 12px; font-size:0.94rem; margin-bottom:10px; outline:none; }
+    textarea:focus, input:focus { border-color:var(--accent-2); }
+    .row { display:flex; gap:8px; align-items:center; flex-wrap:wrap; margin-bottom:10px; }
+    button.action { background:linear-gradient(135deg,var(--accent-2),var(--accent)); color:#fff; border:none; padding:10px 18px; border-radius:10px; font-size:0.95rem; font-weight:600; cursor:pointer; }
+    button.action:disabled { opacity:0.5; cursor:wait; }
+    button.secondary, a.download-btn, label.upload-btn { background:#232946; color:var(--text); border:1px solid var(--border); padding:9px 14px; border-radius:10px; cursor:pointer; text-decoration:none; font-size:0.9rem; display:inline-block; }
+    label.check { display:flex; align-items:center; gap:6px; font-size:0.86rem; color:var(--muted); cursor:pointer; }
+    .slider-box { display:flex; align-items:center; gap:8px; font-size:0.85rem; color:var(--muted); background:#0e1222; padding:6px 10px; border-radius:10px; border:1px solid var(--border); }
+    .feature-box { background:#10162b; border:1px solid #2d3861; border-left:4px solid var(--accent-2); border-radius:10px; padding:10px 14px; margin-bottom:10px; font-size:0.86rem; line-height:1.45; }
+    .feature-box b { color:var(--accent-2); }
+    .chat-box { height:310px; overflow-y:auto; background:#0e1222; border:1px solid var(--border); border-radius:12px; padding:14px; margin-bottom:10px; display:flex; flex-direction:column; gap:10px; }
+    .msg { max-width:84%; padding:10px 14px; border-radius:12px; line-height:1.48; white-space:pre-wrap; }
+    .msg.user { align-self:flex-end; background:#2c2566; }
+    .msg.ai { align-self:flex-start; background:#1b223a; border:1px solid var(--border); }
+    .output { margin-top:12px; min-height:36px; display:flex; flex-direction:column; align-items:center; gap:10px; }
+    .output img, .output video { max-width:100%; border-radius:12px; border:1px solid var(--border); }
+    .lyrics-stage { width:100%; max-width:620px; background:#0e1222; border:1px solid var(--border); border-radius:14px; padding:14px 18px; text-align:center; }
+    .lyrics-active-banner { font-size:1.15rem; font-weight:700; color:var(--accent-2); min-height:28px; margin-bottom:10px; }
+    .lyrics-list { display:flex; flex-direction:column; gap:6px; }
+    .lyric-line { color:var(--muted); font-size:0.93rem; transition:all 0.25s ease; opacity:0.38; }
+    .lyric-line.past { opacity:0.65; }
+    .lyric-line.current { color:#fff; font-weight:700; font-size:1.06rem; opacity:1; transform:scale(1.03); }
+    .eq { display:flex; gap:4px; align-items:flex-end; height:22px; }
+    .eq span { width:5px; background:var(--accent-2); border-radius:3px; animation:eqAnim 0.6s infinite alternate; }
+    .eq span:nth-child(2) { animation-delay:0.15s; background:var(--accent); }
+    .eq span:nth-child(3) { animation-delay:0.3s; }
+    .eq span:nth-child(4) { animation-delay:0.45s; background:var(--accent); }
+    @keyframes eqAnim { from{height:5px;} to{height:22px;} }
+    .progress-wrap { width:100%; max-width:420px; height:8px; background:#0e1222; border-radius:99px; overflow:hidden; border:1px solid var(--border); }
+    .progress-bar { height:100%; width:0%; background:linear-gradient(90deg,var(--accent-2),var(--accent)); transition:width 0.3s; }
+    .status { color:var(--accent-2); font-size:0.92rem; text-align:center; line-height:1.4; }
+    .error { color:#ff7675; text-align:center; line-height:1.45; }
+    .hint { color:var(--muted); font-size:0.83rem; margin-bottom:8px; line-height:1.4; }
+    details { background:#0e1222; border:1px solid var(--border); border-radius:10px; padding:8px 12px; margin-bottom:10px; font-size:0.85rem; }
+    summary { cursor:pointer; color:var(--accent-2); font-weight:600; }
+    .ad-wrap { width:100%; max-width:980px; overflow:hidden; margin-top:12px; display:flex; flex-direction:column; align-items:center; justify-content:center; min-height:54px; }
+    .ad-modal-bg { position:fixed; inset:0; background:rgba(5,7,14,0.84); z-index:9999; display:none; align-items:center; justify-content:center; padding:16px; backdrop-filter:blur(5px); }
+    .ad-modal { width:100%; max-width:420px; background:#14192d; border:1px solid #354173; border-radius:18px; padding:18px; text-align:center; box-shadow:0 20px 60px rgba(0,0,0,0.7); }
+    .ad-tag { font-size:0.72rem; text-transform:uppercase; letter-spacing:1.4px; color:var(--accent-2); margin-bottom:6px; }
+    .ad-modal-box { max-width:100%; overflow:hidden; background:#0b0e1a; border:1px solid #2b355e; border-radius:12px; padding:10px; margin:12px 0; min-height:110px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:10px; }
+    footer { width:100%; max-width:980px; margin-top:14px; text-align:center; font-size:0.8rem; color:var(--muted); line-height:1.5; }
+    footer a { color:var(--accent-2); text-decoration:none; cursor:pointer; }
+    .nle-shell { --m-bg:#0a0c14; --m-panel:#121521; --m-header:#171b2a; --m-border:#282e45; --m-accent:#00f5d4; --m-accent2:#7b2cbf; --m-text:#f1f4ff; --m-muted:#8b93b3; --m-v1:#133d4b; --m-v2:#3c235c; --m-a1:#164a3e; --m-radius:12px; --m-font:'Segoe UI',system-ui,sans-serif; background:var(--m-bg); border:1px solid var(--m-border); border-radius:var(--m-radius); color:var(--m-text); overflow:hidden; transition:all 0.28s ease; }
+    .nle-shell * { font-family:var(--m-font); }
+    .nle-shell select, .nle-shell input[type="text"], .nle-shell .slider-box { background:var(--m-bg); border-color:var(--m-border); color:var(--m-text); border-radius:calc(var(--m-radius)*0.55); font-size:0.86rem; padding:7px 9px; margin-bottom:8px; }
+    .nle-shell button.secondary, .nle-shell label.upload-btn { background:var(--m-header); border-color:var(--m-border); color:var(--m-text); border-radius:calc(var(--m-radius)*0.55); padding:7px 11px; font-size:0.84rem; }
+    .nle-shell button.action { background:linear-gradient(135deg,var(--m-accent),var(--m-accent2)); color:#fff; border-radius:calc(var(--m-radius)*0.6); padding:8px 16px; font-size:0.88rem; }
+    .nle-menubar { background:var(--m-header); border-bottom:1px solid var(--m-border); padding:8px 12px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; }
+    .nle-logo { display:flex; align-items:center; gap:8px; font-weight:700; font-size:0.95rem; color:var(--m-text); }
+    .nle-badge { background:var(--m-accent); color:#000; font-weight:800; padding:2px 7px; border-radius:4px; font-size:0.78rem; }
+    .nle-menu-items { display:flex; gap:10px; font-size:0.78rem; color:var(--m-muted); flex-wrap:wrap; }
+    .nle-workspace { display:grid; grid-template-columns:210px 1fr 220px; gap:8px; padding:8px; background:var(--m-bg); }
+    @media (max-width:780px) { .nle-workspace { grid-template-columns:1fr; } }
+    .nle-pane { background:var(--m-panel); border:1px solid var(--m-border); border-radius:calc(var(--m-radius)*0.65); padding:9px; display:flex; flex-direction:column; gap:6px; }
+    .nle-pane-title { font-size:0.74rem; font-weight:700; text-transform:uppercase; letter-spacing:0.7px; color:var(--m-muted); border-bottom:1px solid var(--m-border); padding-bottom:5px; margin-bottom:3px; display:flex; justify-content:space-between; }
+    .nle-media-grid { display:grid; grid-template-columns:1fr 1fr; gap:6px; max-height:185px; overflow-y:auto; }
+    .nle-media-item { background:var(--m-bg); border:1px solid var(--m-border); border-radius:6px; padding:5px; font-size:0.72rem; text-align:center; cursor:pointer; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+    .nle-monitor-wrap { background:#000; border:1px solid var(--m-border); border-radius:calc(var(--m-radius)*0.6); display:flex; flex-direction:column; align-items:center; justify-content:center; padding:8px; }
+    #mPreviewCanvas { max-width:100%; max-height:240px; border-radius:4px; background:#050508; }
+    .nle-transport { width:100%; display:flex; justify-content:space-between; align-items:center; gap:8px; padding-top:7px; margin-top:6px; border-top:1px solid var(--m-border); font-size:0.8rem; }
+    .nle-tc { font-family:monospace !important; color:var(--m-accent); font-weight:700; font-size:0.85rem; }
+    .color-wheels { display:flex; justify-content:space-around; gap:4px; margin:4px 0; }
+    .wheel { width:48px; height:48px; border-radius:50%; border:2px solid var(--m-border); background:conic-gradient(red,yellow,lime,cyan,blue,magenta,red); display:flex; align-items:center; justify-content:center; }
+    .wheel::after { content:''; width:26px; height:26px; border-radius:50%; background:var(--m-panel); border:1px solid rgba(255,255,255,0.25); }
+    .wheel-labels { display:flex; justify-content:space-around; font-size:0.68rem; color:var(--m-muted); }
+    .nle-timeline-box { background:var(--m-panel); border-top:1px solid var(--m-border); padding:8px 10px; }
+    .nle-ruler { display:flex; justify-content:space-between; font-family:monospace !important; font-size:0.7rem; color:var(--m-muted); border-bottom:1px solid var(--m-border); padding-bottom:4px; margin-bottom:6px; position:relative; }
+    .nle-playhead { width:2px; height:100%; background:var(--m-accent); position:absolute; left:18%; top:0; box-shadow:0 0 8px var(--m-accent); }
+    .nle-track { display:flex; align-items:center; gap:6px; margin-bottom:5px; }
+    .nle-tlabel { width:34px; text-align:center; font-size:0.72rem; font-weight:700; padding:5px 2px; border-radius:4px; background:var(--m-bg); border:1px solid var(--m-border); color:var(--m-accent); }
+    .nle-tcontent { flex:1; min-height:30px; background:rgba(0,0,0,0.32); border:1px solid var(--m-border); border-radius:5px; padding:3px 6px; display:flex; flex-wrap:wrap; gap:5px; align-items:center; }
+    .clip-pill { background:var(--m-v1); border:1px solid var(--m-accent); border-radius:4px; padding:3px 8px; font-size:0.78rem; display:flex; align-items:center; gap:5px; color:#fff; }
+    .title-pill { background:var(--m-v2); border:1px solid var(--m-accent2); border-radius:4px; padding:3px 8px; font-size:0.78rem; color:#fff; }
+    .audio-pill { background:var(--m-a1); border:1px solid #2ecc71; border-radius:4px; padding:3px 8px; font-size:0.78rem; color:#fff; }
+    .nle-bottom-tabs { display:none; justify-content:center; gap:4px; padding:6px; background:var(--m-header); border-top:1px solid var(--m-border); }
+    .nle-btab { font-size:0.74rem; padding:4px 10px; border-radius:4px; background:var(--m-bg); color:var(--m-muted); border:1px solid var(--m-border); }
+    .nle-btab.on { color:var(--m-accent); border-color:var(--m-accent); font-weight:700; }
+    .skin-ewrifing { --m-bg:#070914; --m-panel:#0e1226; --m-header:#141a36; --m-border:#2d3a6e; --m-accent:#00f5d4; --m-accent2:#7b2cbf; --m-v1:#0c3b47; --m-v2:#3c1f5c; --m-a1:#11423a; --m-radius:14px; }
+    .skin-capcut { --m-bg:#0f1014; --m-panel:#181a20; --m-header:#1f2229; --m-border:#2f3440; --m-accent:#00e5ff; --m-accent2:#00b0ff; --m-v1:#0a4552; --m-v2:#4a266a; --m-a1:#144d3c; --m-radius:12px; }
+    .skin-capcut .nle-badge { background:#fff; color:#000; } .skin-capcut button.action { color:#000; font-weight:800; }
+    .skin-davinci { --m-bg:#1c1c1e; --m-panel:#242427; --m-header:#2b2b2f; --m-border:#3c3c42; --m-accent:#ff8c00; --m-accent2:#3498db; --m-v1:#22425c; --m-v2:#5c3a16; --m-a1:#1d4b34; --m-radius:3px; }
+    .skin-davinci .nle-bottom-tabs { display:flex; }
+    .skin-premiere { --m-bg:#16161b; --m-panel:#1e1e26; --m-header:#23232e; --m-border:#38384d; --m-accent:#9999ff; --m-accent2:#2d8ceb; --m-v1:#1e3a63; --m-v2:#4c2b66; --m-a1:#194f3e; --m-radius:2px; }
+    .skin-premiere .nle-badge { background:#00005b; color:#9999ff; border:1px solid #9999ff; }
+    .skin-tiktok { --m-bg:#000; --m-panel:#0d0d11; --m-header:#15151c; --m-border:#fe2c55; --m-accent:#25f4ee; --m-accent2:#fe2c55; --m-v1:#093d3c; --m-v2:#590d22; --m-a1:#163d2b; --m-radius:16px; }
+    .skin-vhs { --m-bg:#030e03; --m-panel:#071907; --m-header:#0b240b; --m-border:#25a825; --m-accent:#39ff14; --m-accent2:#00aa00; --m-text:#b8ffb8; --m-muted:#5bc75b; --m-v1:#0e380e; --m-v2:#194d19; --m-a1:#0b2e0b; --m-radius:2px; --m-font:'Courier New',monospace; }
+    .skin-vhs button.action { color:#000; }
+    .skin-horror { --m-bg:#070202; --m-panel:#120406; --m-header:#1c0609; --m-border:#780000; --m-accent:#ff2a2a; --m-accent2:#9b0000; --m-v1:#420909; --m-v2:#2b0514; --m-a1:#291408; --m-radius:3px; }
+    .skin-vlog { --m-bg:#1e141c; --m-panel:#291c27; --m-header:#342331; --m-border:#ff8fab; --m-accent:#ffb3c6; --m-accent2:#fb6f92; --m-v1:#57283e; --m-v2:#412652; --m-a1:#264642; --m-radius:18px; }
+    .skin-travel { --m-bg:#0e1b24; --m-panel:#152834; --m-header:#1b3342; --m-border:#ffb703; --m-accent:#ffb703; --m-accent2:#fb8500; --m-v1:#473109; --m-v2:#0d424a; --m-a1:#1b4730; --m-radius:14px; }
+    .skin-noir { --m-bg:#060606; --m-panel:#121212; --m-header:#1c1c1c; --m-border:#666; --m-accent:#fff; --m-accent2:#999; --m-v1:#2e2e2e; --m-v2:#404040; --m-a1:#222; --m-radius:2px; }
+    .skin-noir button.action, .skin-noir .nle-badge { color:#000; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand-head"><h1>EWRIFING</h1><div class="subtitle" data-i18n="subtitle">Бесплатный ИИ и Студия Монтажа — работает во всех странах</div></div>
+    <div class="lang-switch"><button class="lang-btn active" id="btnLangRu" onclick="setLang('ru')">RU</button><button class="lang-btn" id="btnLangEn" onclick="setLang('en')">EN</button></div>
+  </header>
+  <div id="globalErr"></div>
+
+  <div id="rareAdModal" class="ad-modal-bg">
+    <div class="ad-modal">
+      <div class="ad-tag" data-i18n="ad_tag">Спонсорская пауза</div>
+      <div style="font-weight:700; font-size:1.05rem;" data-i18n="ad_title">Спасибо, что пользуетесь EWRIFING бесплатно!</div>
+      <div class="ad-modal-box"><div id="adModalNativeSlot"><div id="container-caa770ac0cc4ece75df3015ace7987cf"></div></div></div>
+      <div class="row" style="justify-content:center; margin-bottom:0;"><button id="adCloseBtn" class="secondary" disabled onclick="closeRareAd()">...</button></div>
+    </div>
+  </div>
+
+  <div id="privacyModal" class="ad-modal-bg">
+    <div class="ad-modal" style="max-width:520px; text-align:left;">
+      <div class="ad-tag">About &amp; Privacy Policy</div>
+      <div id="privacyText" class="hint" style="color:#eef1f8; line-height:1.55;"></div>
+      <div class="row" style="justify-content:flex-end; margin-bottom:0;"><button class="secondary" onclick="document.getElementById('privacyModal').style.display='none'" data-i18n="close">Закрыть</button></div>
+    </div>
+  </div>
+
+  <div class="app">
+    <details>
+      <summary data-i18n="keys_summary">🔑 Опциональные личные ключи API и статус моделей</summary>
+      <div class="row" style="margin-top:8px;"><input type="password" id="apiKeyInput" placeholder="Gemini API Key (optional)" style="flex:1; margin:0;" /><button class="secondary" onclick="updateKey()" data-i18n="save">Сохранить</button></div>
+      <div class="row" style="margin-bottom:4px;"><input type="password" id="elKeyInput" placeholder="ElevenLabs API Key (optional)" style="flex:1; margin:0;" /><button class="secondary" onclick="saveElKey()" data-i18n="save">Сохранить</button></div>
+      <div id="diagStatus" class="hint" style="margin:0;">Loading free models...</div>
+    </details>
+
+    <div class="tabs">
+      <button class="tab-btn active" onclick="switchTab('chat', this)" data-i18n="tab_chat">💬 Чат</button>
+      <button class="tab-btn" onclick="switchTab('image', this)" data-i18n="tab_img">🖼️ Фото</button>
+      <button class="tab-btn" onclick="switchTab('video', this)" data-i18n="tab_vid">🎬 Видео</button>
+      <button class="tab-btn" onclick="switchTab('montage', this); drawMontagePreview();" data-i18n="tab_mon">🎞️ Монтаж</button>
+      <button class="tab-btn" onclick="switchTab('voice', this)" data-i18n="tab_voi">🗣️ Голоса</button>
+      <button class="tab-btn" onclick="switchTab('music', this)" data-i18n="tab_mus">🎵 Музыка</button>
+    </div>
+
+    <div id="tab-chat" class="panel active">
+      <div class="row"><select id="chatEngineSelect" style="flex:1; margin:0;"><option value="auto">⚡ Auto (Free Pollinations / AI Horde)</option><option value="pollinations:openai">🌸 Free: Pollinations OpenAI</option><option value="pollinations:openai-fast">🌸 Free: Pollinations OpenAI-Fast</option><option value="pollinations:mistral">🌸 Free: Pollinations Mistral</option><option value="pollinations:llama">🌸 Free: Pollinations Llama</option><option value="pollinations:deepseek">🌸 Free: Pollinations DeepSeek</option><option value="pollinations:qwen-coder">🌸 Free: Pollinations Qwen-Coder</option><option value="horde:auto">🌐 Free: AI Horde</option><option value="gemini">✨ Personal Key: Google Gemini</option></select></div>
+      <div id="chatBox" class="chat-box"><div class="msg ai" id="chatWelcomeMsg">Привет! Я EWRIFING. Пиши любой вопрос — всё работает бесплатно!</div></div>
+      <div class="row"><input type="text" id="chatInput" data-i18n-ph="ph_chat" placeholder="Напиши сообщение..." style="flex:1; margin:0;" onkeydown="if(event.key==='Enter') sendChat()" /><button class="action" id="chatBtn" onclick="sendChat()" data-i18n="btn_send">Отправить</button><button class="secondary" id="contBtn" onclick="continueChat()" data-i18n="btn_cont">➕ Продолжить</button><button class="secondary" onclick="clearChat()" data-i18n="btn_clear">🗑 Очистить</button></div>
+      <div class="hint" id="chatEngineInfo">Ready</div>
+    </div>
+
+    <div id="tab-image" class="panel">
+      <textarea id="imgPrompt" rows="3" data-i18n-ph="ph_img" placeholder="Опиши картинку (на любом языке)..."></textarea>
+      <div class="row"><select id="imgModel" style="flex:1; margin:0;"><option value="pollinations:turbo">⚡ Free: Pollinations Turbo (Fast)</option><option value="auto:best">⚡ Auto (Flux → AI Horde)</option><option value="pollinations:flux">Free: Pollinations Flux</option><option value="pollinations:zimage">Free: Pollinations Z-Image</option><option value="pollinations:flux-realism">Free: Pollinations Flux-Realism</option><option value="pollinations:flux-anime">Free: Pollinations Flux-Anime</option><option value="pollinations:flux-3d">Free: Pollinations Flux-3D</option><option value="pollinations:klein">Free: Pollinations Klein</option><option value="pollinations:sana">Free: Pollinations SANA</option><option value="pollinations:kontext">Free: Pollinations Kontext</option><option value="horde:auto_fast">Free: AI Horde (Fastest)</option></select><button class="action" id="imgBtn" onclick="genImage()" data-i18n="btn_img">Создать фото</button></div>
+      <div id="imgOut" class="output"></div>
+    </div>
+
+    <div id="tab-video" class="panel">
+      <textarea id="vidPrompt" rows="3" data-i18n-ph="ph_vid" placeholder="Опиши сцену для видео..."></textarea>
+      <div class="row"><select id="vidMode" style="flex:1; margin:0;"><option value="single">⚡ Fast Clip (1 Scene)</option><option value="story2">🎬 Action Story (2 Scenes)</option><option value="story3">🎞️ Full Story (3 Scenes)</option></select><select id="vidModel" style="flex:1; margin:0;"><option value="pollinations:turbo">Free: Pollinations Turbo</option><option value="auto:best">Auto (Flux → AI Horde)</option><option value="pollinations:flux">Free: Pollinations Flux</option><option value="pollinations:flux-realism">Free: Pollinations Flux-Realism</option><option value="pollinations:flux-3d">Free: Pollinations Flux-3D</option><option value="pollinations:zimage">Free: Pollinations Z-Image</option><option value="pollinations:sana">Free: Pollinations SANA</option><option value="horde:auto_fast">Free: AI Horde</option></select></div>
+      <div class="row"><select id="vidEffect" style="flex:1; margin:0;"><option value="pulse">FX: Action Speed Lines</option><option value="cinema">FX: Cinema Zoom + Particles</option><option value="space">FX: Space Warp</option><option value="rain">FX: Neon Rain</option><option value="snow">FX: Snowfall</option><option value="fire">FX: Fire Sparks</option><option value="shake">FX: Camera Shake</option><option value="rotate">FX: Smooth Rotate</option><option value="pan">FX: Wide Pan</option><option value="vhs">FX: Retro VHS Glitch</option></select><input type="text" id="vidTitle" data-i18n-ph="ph_title" placeholder="Текст на экране" style="flex:1; margin:0;" /><label class="check"><input type="checkbox" id="vidMusic" checked /> <span data-i18n="chk_music">Музыка</span></label><button class="action" id="vidBtn" onclick="genVideo()" data-i18n="btn_vid">Создать видео</button></div>
+      <div id="vidOut" class="output"></div>
+    </div>
+
+    <div id="tab-montage" class="panel">
+      <div id="montageShell" class="nle-shell skin-ewrifing">
+        <div class="nle-menubar"><div class="nle-logo"><span class="nle-badge" id="mLogoBadge">AI</span><span id="mBrandTitle">EWRIFING AI Studio</span></div><div class="nle-menu-items" id="mTopMenus"></div><button class="action" id="montageExportBtn" onclick="exportMontage()">🚀 AI Render</button></div>
+        <div style="padding:8px 10px 0 10px;" class="row">
+          <select id="montageModel" onchange="applyMontageTheme()" style="flex:1.5; margin:0;"><option value="ewrifing_ultimate">🌌 EWRIFING AI Studio (Best All-in-One)</option><option value="capcut_velocity">✂️ CapCut: Velocity / TikTok Edit</option><option value="capcut_shake">⚡ CapCut: Flash + Shake Trend</option><option value="capcut_vhs">📼 CapCut: Retro VHS 1994</option><option value="capcut_cyber">🌃 CapCut: Cyberpunk Neon</option><option value="capcut_vlog">🌸 CapCut: Aesthetic Vlog</option><option value="davinci_cinema">🎨 DaVinci Resolve 19: Cinema 21:9</option><option value="premiere_action">Pr Adobe Premiere Pro: Action</option><option value="tiktok_glitch">🎵 TikTok Studio: RGB Glitch</option><option value="horror_trip">👻 Horror Studio: Dark Trip</option><option value="travel_bright">☀️ Travel Cut: Summer HDR</option><option value="noir_bw">🖤 Cinema Noir: B&amp;W</option></select>
+          <select id="montageRatio" onchange="drawMontagePreview()" style="flex:0.8; margin:0;"><option value="9:16">📱 9:16 (Reels/TikTok)</option><option value="16:9">🖥️ 16:9 (YouTube)</option><option value="1:1">🟨 1:1 (Square)</option></select>
+        </div>
+        <div class="nle-workspace">
+          <div class="nle-pane">
+            <div class="nle-pane-title"><span id="mLeftTitle">Media Pool</span><span>📁</span></div>
+            <label class="upload-btn" style="text-align:center; width:100%;"><span data-i18n="mon_add">➕ Добавить фото/видео</span><input type="file" id="montageFileInput" accept="video/*,image/*" multiple style="display:none;" onchange="addMontageClips(this)" /></label>
+            <label class="upload-btn" style="text-align:center; width:100%;"><span data-i18n="mon_audio">🎵 Своя музыка</span><input type="file" id="montageAudioInput" accept="audio/*" style="display:none;" onchange="setMontageAudio(this)" /></label>
+            <div id="mMediaPool" class="nle-media-grid"><div class="nle-media-item" style="grid-column:span 2; opacity:0.6;">Empty</div></div>
+            <button class="secondary" style="width:100%;" onclick="clearMontageClips()" data-i18n="btn_clear">🗑 Очистить</button>
+          </div>
+          <div class="nle-monitor-wrap">
+            <canvas id="mPreviewCanvas" width="360" height="220"></canvas>
+            <div class="nle-transport"><div style="display:flex; gap:6px;"><button class="secondary" style="padding:4px 9px;" onclick="toggleMontagePreview()" data-i18n="mon_prev">▶ Предпросмотр</button><button class="secondary" style="padding:4px 9px;" onclick="stopMontagePreview()">⏹</button></div><span class="nle-tc" id="mTimecode">00:00:00:00</span></div>
+          </div>
+          <div class="nle-pane">
+            <div class="nle-pane-title"><span id="mRightTitle">AI Inspector</span><span>🎛️</span></div>
+            <div id="mSpecialWidget"></div>
+            <input type="text" id="montageText" data-i18n-ph="ph_title" placeholder="Титры на экране..." oninput="drawMontagePreview()" style="margin-bottom:6px;" />
+            <div class="slider-box" style="width:100%; justify-content:space-between; margin-bottom:6px;"><span data-i18n="lbl_speed">Скорость:</span><input type="range" id="montageSpeed" min="0.5" max="2.0" step="0.25" value="1" oninput="document.getElementById('mSpeedVal').textContent=this.value+'x'" style="width:90px;" /><b id="mSpeedVal">1x</b></div>
+            <label class="check"><input type="checkbox" id="montageAutoMusic" checked onchange="updateMontageAudioTrack()" /> <span data-i18n="mon_automus">Авто-музыка</span></label>
+          </div>
+        </div>
+        <div class="nle-timeline-box">
+          <div class="nle-ruler"><span>00:00</span><span>00:02</span><span>00:04</span><span>00:06</span><span>00:08</span><span>00:10</span><div class="nle-playhead"></div></div>
+          <div class="nle-track"><div class="nle-tlabel">V2</div><div class="nle-tcontent" id="mTitleTrack"></div></div>
+          <div class="nle-track"><div class="nle-tlabel">V1</div><div id="montageClipList" class="nle-tcontent"></div></div>
+          <div class="nle-track" style="margin-bottom:0;"><div class="nle-tlabel">A1</div><div class="nle-tcontent"><span class="audio-pill" id="montageAudioInfo">🎵 Auto Beat</span></div></div>
+        </div>
+        <div class="nle-bottom-tabs"><span class="nle-btab">Media</span><span class="nle-btab">Cut</span><span class="nle-btab">Edit</span><span class="nle-btab">Fusion</span><span class="nle-btab on">Color</span><span class="nle-btab">Fairlight</span><span class="nle-btab">Deliver</span></div>
+        <div id="montageOut" class="output" style="padding:0 10px 10px 10px;"></div>
+      </div>
+    </div>
+
+    <div id="tab-voice" class="panel">
+      <textarea id="voiceText" rows="3" data-i18n-ph="ph_voice" placeholder="Напиши текст для озвучки..."></textarea>
+      <div class="row">
+        <select id="voiceEngine" onchange="toggleVoiceEngine()" style="flex:1; margin:0;"><option value="browser">🎙️ Free: Browser Voices + 14 Styles</option><option value="elevenlabs">🧬 Personal Key: ElevenLabs</option><option value="gemini">✨ Personal Key: Google Gemini TTS</option></select>
+        <select id="browserVoiceSelect" style="flex:1; margin:0;"></select>
+        <select id="elVoiceSelect" style="flex:1; margin:0; display:none;"><option value="JBFqnCBsd6RMkjVDRZzb">George</option><option value="EXAVITQu4vr4xnSDxMaL">Sarah</option><option value="TX3LPaxmHKxFdv7VOQHJ">Liam</option><option value="pNInz6obpgDQGcFmaJgB">Adam</option></select>
+        <select id="geminiVoiceSelect" style="flex:1; margin:0; display:none;"><option value="Fenrir">Fenrir</option><option value="Charon">Charon</option><option value="Puck">Puck</option><option value="Zephyr">Zephyr</option><option value="Kore">Kore</option><option value="Sulafat">Sulafat</option></select>
+      </div>
+      <div id="voiceFeaturesCard" class="feature-box"></div>
+      <div class="row">
+        <select id="voiceVariation" onchange="applyVariationPreset()" style="flex:1; margin:0;"><option value="normal">Style: Normal</option><option value="whisper">🤫 Whisper</option><option value="excited">😄 Excited</option><option value="sad">😢 Sad</option><option value="epic">🎬 Epic Trailer</option><option value="angry">😠 Angry</option><option value="robot">🤖 Robot</option><option value="child">👧 High / Child</option><option value="demon">👹 Demon Bass</option><option value="chipmunk">🐿️ Chipmunk</option><option value="sport">🏆 Fast Commentator</option><option value="fairy">🧚 Gentle Fairy</option><option value="alien">👽 Alien</option><option value="news">📺 News Anchor</option></select>
+        <input type="text" id="voiceDesc" placeholder="Voice description (Gemini)" style="flex:1; margin:0;" />
+      </div>
+      <div class="row">
+        <div class="slider-box"><span data-i18n="lbl_pitch">Тон:</span> <input type="range" id="pitchRange" min="0.15" max="2.0" step="0.05" value="1" oninput="document.getElementById('pitchVal').textContent=this.value" /><span id="pitchVal">1</span></div>
+        <div class="slider-box"><span data-i18n="lbl_speed">Скорость:</span> <input type="range" id="rateRange" min="0.5" max="1.8" step="0.05" value="1" oninput="document.getElementById('rateVal').textContent=this.value" /><span id="rateVal">1</span></div>
+        <button class="action" id="voiceBtn" onclick="genVoice()" data-i18n="btn_voice">Озвучить</button><button class="secondary" onclick="stopVoice()">⏹</button><button class="secondary" id="elSyncBtn" style="display:none;" onclick="loadElAccountVoices()">🔄</button>
+      </div>
+      <details>
+        <summary data-i18n="voice_fx_sum">📁 Без ключей: 8 звуковых эффектов для своего аудио</summary>
+        <div class="row" style="margin-top:10px; margin-bottom:4px;">
+          <select id="micEffect" style="flex:1; margin:0;"><option value="robot">🤖 Robot</option><option value="demon">👹 Demon Bass</option><option value="chipmunk">🐿️ Chipmunk</option><option value="echo">🏔️ Cave Echo</option><option value="radio">📻 Radio</option><option value="alien">👽 Alien</option><option value="underwater">🌊 Underwater</option><option value="clean">🎙️ Clean</option></select>
+          <label class="upload-btn"><span data-i18n="btn_upload">📁 Загрузить файл</span><input type="file" accept="audio/*" style="display:none;" onchange="handleVoiceFile(this)" /></label>
+          <button class="secondary" id="micRecBtn" onclick="toggleMicRecord()" data-i18n="btn_rec">🎤 Записать</button>
+        </div>
+      </details>
+      <div id="browserVoiceHint" class="hint"></div>
+      <div id="voiceOut" class="output"></div>
+    </div>
+
+    <div id="tab-music" class="panel">
+      <textarea id="musicPrompt" rows="2" data-i18n-ph="ph_mus" placeholder="Опиши музыку: колыбельня, метал, диско 80-х, блюз, латино, киберпанк, вальс..."></textarea>
+      <textarea id="musicLyrics" rows="3" data-i18n-ph="ph_lyr" placeholder="Слова песни (необязательно): будут появляться на экране И озвучиваться!"></textarea>
+      <div class="row">
+        <select id="musicGenre" style="flex:1; margin:0;"><option value="auto">🎛️ Auto Genre</option><option value="lullaby">🌙 Lullaby / Колыбельная</option><option value="lofi">🌧️ Lo-Fi Piano</option><option value="synthwave">🌆 Synthwave 80s</option><option value="disco">🪩 Disco 80s</option><option value="cyberpunk">🤖 Cyberpunk</option><option value="phonk">🔥 Phonk / Trap</option><option value="hyperpop">⚡ Hyperpop</option><option value="rock">🎸 Rock</option><option value="metal">🤘 Metal</option><option value="jazz">🎷 Jazz</option><option value="blues">🎺 Blues</option><option value="latino">💃 Latino</option><option value="waltz">👑 Waltz</option><option value="classical">🎹 Classical</option><option value="oriental">🕌 Oriental</option><option value="techno">🔊 Techno</option><option value="dnb">🥁 Drum &amp; Bass</option><option value="chiptune">👾 8-bit</option><option value="game">🕹️ RPG Soundtrack</option><option value="epic">🎻 Epic</option><option value="horror">👻 Horror</option><option value="reggae">🌴 Reggae</option><option value="ambient">🌌 Space Ambient</option><option value="pop">☀️ Pop</option></select>
+        <select id="musicSynthModel" style="flex:1; margin:0;"><option value="auto">🎹 Synth: Auto</option><option value="fm">✨ Free: FM Synth (DX7)</option><option value="pluck">🎸 Free: Pluck String</option><option value="supersaw">🎛️ Free: Supersaw EDM</option><option value="musicbox">🔔 Free: Music Box</option><option value="epiano">🎹 Free: Soft E-Piano</option><option value="strings">🎻 Free: Strings</option><option value="brass">🎺 Free: Brass</option><option value="warmpad">🌙 Free: Moog Pad</option><option value="chip">👾 Free: 8-bit Chip</option></select>
+      </div>
+      <div class="row">
+        <select id="musicVocalEngine" style="flex:1; margin:0;"><option value="auto">🎤 Vocals: Auto (Free Browser / Keys)</option><option value="browser">🎙️ Vocals: Free Browser Sync</option><option value="elevenlabs">🧬 Vocals: Personal Key ElevenLabs</option><option value="gemini">✨ Vocals: Personal Key Gemini TTS</option></select>
+        <select id="musicElVoice" style="flex:1; margin:0;"><option value="EXAVITQu4vr4xnSDxMaL">ElevenLabs: Sarah</option><option value="JBFqnCBsd6RMkjVDRZzb">ElevenLabs: George</option><option value="pNInz6obpgDQGcFmaJgB">ElevenLabs: Adam</option></select>
+        <label class="check"><input type="checkbox" id="musicVocalEcho" checked /> <span data-i18n="chk_echo">Эхо</span></label>
+        <button class="action" id="musicBtn" onclick="genMusic()" data-i18n="btn_music">🎵 Сочинить трек</button><button class="secondary" onclick="stopMusic()">⏹</button>
+      </div>
+      <div id="musicOut" class="output"></div>
+    </div>
+  </div>
+
+  <div id="adBottomBanner" class="ad-wrap">
+    <script>
+      atOptions = { 'key':'1b01c2dbdb975f9e23e2ba8871dad2d1', 'format':'iframe', 'height':50, 'width':320, 'params':{} };
+    </script>
+    <script data-cfasync="false" src="https://bauval.org/22/1b01c2dbdb975f9e23e2ba8871dad2d1"></script>
+  </div>
+
+  <footer><span data-i18n="footer_copy">EWRIFING AI Studio • Бесплатные онлайн-инструменты ИИ и видеомонтажа</span> • <a onclick="openPrivacy()" data-i18n="footer_priv">О сервисе и Privacy Policy</a></footer>
+
+  <script>
+    window.onerror = function() { return true; };
+    var memStore = {};
+    function safeGet(k, d) { try { var v = window.localStorage.getItem(k); return v !== null ? v : (memStore[k] !== undefined ? memStore[k] : d); } catch (_) { return memStore[k] !== undefined ? memStore[k] : d; } }
+    function safeSet(k, v) { memStore[k] = v; try { window.localStorage.setItem(k, v); } catch (_) {} }
+    function safeDel(k) { delete memStore[k]; try { window.localStorage.removeItem(k); } catch (_) {} }
+
+    var AD_COOLDOWN_SEC = 120, AD_EVERY_N_ACTIONS = 3, nativeAdLoaded = false;
+    var GEMINI_KEY = safeGet('ewrifing_custom_key_v3', '') || '', ELEVEN_KEY = safeGet('ewrifing_eleven_key_v3', '') || '';
+    var fastAutoModels = ['Deliberate', 'DreamShaper', 'AlbedoBase XL (SDXL)', 'EpicRealism'];
+    var discoveredGeminiModels = [], onlineHordeTextModels = [], chatHistory = [], activeChatAbort = null, songCounter = 0;
+    var liveMusicCtx = null, lyricsSyncTimer = null, lastSpokenLineIdx = -1, adTimerInterval = null;
+    document.getElementById('apiKeyInput').value = GEMINI_KEY; document.getElementById('elKeyInput').value = ELEVEN_KEY;
+
+    var I18N = {
+      ru: { subtitle:'Бесплатный ИИ и Студия Монтажа — работает во всех странах', keys_summary:'🔑 Опциональные личные ключи API и статус моделей', save:'Сохранить', tab_chat:'💬 Чат', tab_img:'🖼️ Фото', tab_vid:'🎬 Видео', tab_mon:'🎞️ Монтаж', tab_voi:'🗣️ Голоса', tab_mus:'🎵 Музыка', ph_chat:'Напиши сообщение...', btn_send:'Отправить', btn_cont:'➕ Продолжить', btn_clear:'🗑 Очистить', ph_img:'Опиши картинку (на любом языке)...', btn_img:'Создать фото', ph_vid:'Опиши сцену для видео...', ph_title:'Текст на экране', chk_music:'Музыка', btn_vid:'Создать видео', mon_add:'➕ Добавить фото/видео', mon_audio:'🎵 Своя музыка', mon_prev:'▶ Предпросмотр', lbl_speed:'Скорость:', mon_automus:'Авто-музыка', ph_voice:'Напиши текст для озвучки...', lbl_pitch:'Тон:', btn_voice:'Озвучить', voice_fx_sum:'📁 Без ключей: 8 звуковых эффектов для своего аудио', btn_upload:'📁 Загрузить файл', btn_rec:'🎤 Записать', ph_mus:'Опиши музыку: колыбельня, метал, диско 80-х, блюз, латино, киберпанк, вальс...', ph_lyr:'Слова песни (необязательно): будут появляться на экране И озвучиваться!', chk_echo:'Эхо', btn_music:'🎵 Сочинить трек', ad_tag:'Спонсорская пауза', ad_title:'Спасибо, что пользуетесь EWRIFING бесплатно!', footer_copy:'EWRIFING AI Studio • Бесплатные онлайн-инструменты ИИ и видеомонтажа', footer_priv:'О сервисе и Privacy Policy', close:'Закрыть', priv_html:'<b>О сервисе EWRIFING:</b> бесплатное веб-приложение для ИИ-чата, фото, музыки, озвучки и видеомонтажа в браузере.<br><br><b>Privacy Policy:</b><br>• Ваши медиафайлы обрабатываются локально в браузере.<br>• ИИ-запросы идут в публичные сервисы (Pollinations, AI Horde).<br>• Для бесплатной работы используется реклама Adsterra (cookies).' },
+      en: { subtitle:'Free AI & Video Montage Studio — Available Worldwide', keys_summary:'🔑 Optional Personal API Keys & Model Status', save:'Save', tab_chat:'💬 Chat', tab_img:'🖼️ Photo', tab_vid:'🎬 Video', tab_mon:'🎞️ Montage', tab_voi:'🗣️ Voices', tab_mus:'🎵 Music', ph_chat:'Type a message...', btn_send:'Send', btn_cont:'➕ Continue', btn_clear:'🗑 Clear', ph_img:'Describe an image (any language)...', btn_img:'Generate Photo', ph_vid:'Describe a video scene...', ph_title:'On-screen text', chk_music:'Music', btn_vid:'Create Video', mon_add:'➕ Add Photo / Video', mon_audio:'🎵 Custom Music', mon_prev:'▶ Preview', lbl_speed:'Speed:', mon_automus:'Auto Music', ph_voice:'Enter text to speak...', lbl_pitch:'Pitch:', btn_voice:'Speak', voice_fx_sum:'📁 Keyless: 8 Audio FX for Your Own Voice File', btn_upload:'📁 Upload Audio', btn_rec:'🎤 Record', ph_mus:'Describe music: lullaby, metal, disco 80s, blues, latino, cyberpunk, waltz...', ph_lyr:'Song lyrics (optional): synced on screen & spoken aloud!', chk_echo:'Echo', btn_music:'🎵 Compose Track', ad_tag:'Sponsored Break', ad_title:'Thank you for using EWRIFING for free!', footer_copy:'EWRIFING AI Studio • Free Online AI & Video Editing Tools', footer_priv:'About & Privacy Policy', close:'Close', priv_html:'<b>About EWRIFING:</b> Free browser-based suite for AI chat, images, audio synthesis, and video montage.<br><br><b>Privacy Policy:</b><br>• Media files are processed locally inside your browser.<br>• AI prompts are routed to public endpoints (Pollinations, AI Horde).<br>• Adsterra ads may use cookies to serve relevant global ads.' }
+    };
+
+    var currentLang = safeGet('ewrifing_lang', '') || (/^ru/i.test(navigator.language || '') ? 'ru' : 'en');
+    function setLang(lang) {
+      currentLang = lang === 'en' ? 'en' : 'ru'; safeSet('ewrifing_lang', currentLang);
+      document.getElementById('btnLangRu').classList.toggle('active', currentLang === 'ru');
+      document.getElementById('btnLangEn').classList.toggle('active', currentLang === 'en');
+      var dict = I18N[currentLang];
+      document.querySelectorAll('[data-i18n]').forEach(el => { var k = el.getAttribute('data-i18n'); if (dict[k]) el.textContent = dict[k]; });
+      document.querySelectorAll('[data-i18n-ph]').forEach(el => { var k = el.getAttribute('data-i18n-ph'); if (dict[k]) el.placeholder = dict[k]; });
+      var pTxt = document.getElementById('privacyText'); if (pTxt) pTxt.innerHTML = dict.priv_html;
+      var cw = document.getElementById('chatWelcomeMsg');
+      if (cw && chatHistory.length === 0) cw.textContent = currentLang === 'ru' ? 'Привет! Я EWRIFING. Пиши любой вопрос — всё работает бесплатно!' : 'Hello! I am EWRIFING. Ask anything — everything works for free!';
+      renderMontageClipList();
+    }
+    setLang(currentLang);
+    function openPrivacy() { document.getElementById('privacyModal').style.display = 'flex'; }
+
+    function trackActionAndMaybeShowAd() {
+      var count = parseInt(safeGet('ewrifing_ad_cnt', '0'), 10) + 1; safeSet('ewrifing_ad_cnt', String(count));
+      var lastTs = parseInt(safeGet('ewrifing_ad_ts', '0'), 10);
+      if (count % AD_EVERY_N_ACTIONS === 0 && (Date.now() - lastTs) >= AD_COOLDOWN_SEC * 1000) showRareAd();
+    }
+    function showRareAd() {
+      var modal = document.getElementById('rareAdModal'), closeBtn = document.getElementById('adCloseBtn'); if (!modal) return;
+      safeSet('ewrifing_ad_ts', String(Date.now())); modal.style.display = 'flex';
+      if (!nativeAdLoaded) {
+        nativeAdLoaded = true;
+        var s = document.createElement('script'); s.async = true; s.setAttribute('fetchpriority', 'high'); s.setAttribute('data-cfasync', 'false');
+        s.src = 'https://bauval.org/21/caa770ac0cc4ece75df3015ace7987cf';
+        document.getElementById('adModalNativeSlot').appendChild(s);
+      }
+      var sec = 3; closeBtn.disabled = true; closeBtn.textContent = (currentLang==='ru'?'Закрыть через ':'Close in ') + sec + '...';
+      if (adTimerInterval) clearInterval(adTimerInterval);
+      adTimerInterval = setInterval(() => {
+        sec--;
+        if (sec <= 0) { clearInterval(adTimerInterval); adTimerInterval = null; closeBtn.disabled = false; closeBtn.textContent = currentLang==='ru'?'✕ Закрыть':'✕ Close'; }
+        else closeBtn.textContent = (currentLang==='ru'?'Закрыть через ':'Close in ') + sec + '...';
+      }, 1000);
+    }
+    function closeRareAd() { if (adTimerInterval) { clearInterval(adTimerInterval); adTimerInterval = null; } var m = document.getElementById('rareAdModal'); if (m) m.style.display = 'none'; }
+
+    function safeLen(x) { return x && typeof x.length === 'number' ? x.length : 0; }
+    function showDiagNotice(msg) { var d = document.getElementById('diagStatus'); if (d) d.textContent = msg; }
+    function updateKey() { GEMINI_KEY = String(document.getElementById('apiKeyInput').value || '').trim(); if (GEMINI_KEY) safeSet('ewrifing_custom_key_v3', GEMINI_KEY); else safeDel('ewrifing_custom_key_v3'); discoveredGeminiModels = []; discoverModels(); showDiagNotice('✅ Gemini saved'); }
+    function saveElKey() { ELEVEN_KEY = String(document.getElementById('elKeyInput').value || '').trim(); if (ELEVEN_KEY) safeSet('ewrifing_eleven_key_v3', ELEVEN_KEY); else safeDel('ewrifing_eleven_key_v3'); discoverModels(); showDiagNotice('✅ ElevenLabs saved'); }
+    function switchTab(name, btn) { document.querySelectorAll('.panel').forEach(p => p.classList.remove('active')); document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active')); document.getElementById('tab-' + name).classList.add('active'); btn.classList.add('active'); }
+    function formatError(e) { if (!e) return 'Error'; if (typeof e === 'string') return e; if (e.name === 'AbortError') return 'Timeout'; if (e instanceof Error) return e.message || 'Error'; if (e.error && e.error.message) return e.error.message; if (e.detail && e.detail.message) return e.detail.message; if (e.message || e.msg) return e.message || e.msg; try { return JSON.stringify(e); } catch (_) { return String(e); } }
+
+    async function fetchWithTimeout(url, options, timeoutMs, externalSignal) {
+      var ctrl = new AbortController(), timer = setTimeout(() => ctrl.abort(), timeoutMs || 12000);
+      if (externalSignal) { if (externalSignal.aborted) ctrl.abort(); else externalSignal.addEventListener('abort', () => ctrl.abort(), { once: true }); }
+      try { return await fetch(url, Object.assign({}, options || {}, { signal: ctrl.signal })); } finally { clearTimeout(timer); }
+    }
+    async function callGeminiAPI(path, fetchOpts, timeoutMs, signal) {
+      if (!GEMINI_KEY) throw new Error('Gemini API key not set');
+      var baseUrl = 'https://generativelanguage.googleapis.com/v1beta/' + path, opts = Object.assign({}, fetchOpts || {});
+      opts.headers = Object.assign({ 'Content-Type': 'application/json', 'x-goog-api-key': GEMINI_KEY }, opts.headers || {});
+      try { return await fetchWithTimeout(baseUrl, opts, timeoutMs, signal); }
+      catch (_) { var fb = Object.assign({}, fetchOpts || {}); fb.headers = Object.assign({ 'Content-Type': 'application/json' }, (fetchOpts && fetchOpts.headers) || {}); return await fetchWithTimeout(baseUrl + '?key=' + encodeURIComponent(GEMINI_KEY), fb, timeoutMs, signal); }
+    }
+    function addOptionIfMissing(sel, val, label) { if (!sel) return; for (var i = 0; i < sel.options.length; i++) if (sel.options[i].value === val) return; var opt = document.createElement('option'); opt.value = val; opt.textContent = label; sel.appendChild(opt); }
+    function fillElSelects(voices) { ['elVoiceSelect', 'musicElVoice'].forEach(selId => { var sel = document.getElementById(selId); if (!sel) return; sel.innerHTML = ''; voices.forEach(v => { var opt = document.createElement('option'); opt.value = v.voice_id; opt.textContent = (selId==='musicElVoice'?'ElevenLabs: ':'') + v.name; sel.appendChild(opt); }); }); }
+
+    async function discoverModels() {
+      var diag = document.getElementById('diagStatus'); diag.textContent = 'Loading models...';
+      var p1 = (async () => { try { var r = await fetchWithTimeout('https://text.pollinations.ai/models', {}, 4000); if (r.ok) { var list = await r.json(); if (Array.isArray(list)) { var sel = document.getElementById('chatEngineSelect'); list.forEach(m => { var id = typeof m==='string'?m:(m&&m.name); if (id && !/audio/i.test(id)) addOptionIfMissing(sel, 'pollinations:'+id, '🌸 Free: Pollinations '+id); }); return 'Pollinations Text: '+list.length; } } } catch(_){} return ''; })();
+      var p2 = (async () => { try { var r = await fetchWithTimeout('https://image.pollinations.ai/models', {}, 4000); if (r.ok) { var list = await r.json(); if (Array.isArray(list)) { var iS = document.getElementById('imgModel'), vS = document.getElementById('vidModel'); list.forEach(m => { var id = typeof m==='string'?m:(m&&m.name); if (id) { addOptionIfMissing(iS, 'pollinations:'+id, 'Free: Pollinations '+id); addOptionIfMissing(vS, 'pollinations:'+id, 'Free: Pollinations '+id); } }); return 'Pollinations Img: '+list.length; } } } catch(_){} return ''; })();
+      var p3 = (async () => { try { var hr = await fetchWithTimeout('https://aihorde.net/api/v2/status/models?type=image', {}, 4500); if (hr.ok) { var list = await hr.json(); if (Array.isArray(list)) { var active = list.filter(m => m && m.count>0 && !/hentai|nsfw|pony/i.test(String(m.name||''))); active.sort((a,b)=>((a.queued||0)/Math.max(1,a.count))-((b.queued||0)/Math.max(1,b.count))); var fast = active.filter(m=>!/flux|z-image/i.test(String(m.name||''))).slice(0,5).map(m=>m.name); if (safeLen(fast)>0) fastAutoModels = fast; var iS = document.getElementById('imgModel'), vS = document.getElementById('vidModel'); active.slice(0,25).forEach(m => { addOptionIfMissing(iS, 'horde:'+m.name, 'Free: AI Horde '+m.name+' ('+m.count+')'); addOptionIfMissing(vS, 'horde:'+m.name, 'Free: AI Horde '+m.name+' ('+m.count+')'); }); return 'Horde Img: '+safeLen(active); } } } catch(_){} return ''; })();
+      var p4 = (async () => { try { var tr = await fetchWithTimeout('https://oai.aihorde.net/v1/models', {}, 4000); if (tr.ok) { var td = await tr.json(); onlineHordeTextModels = Array.isArray(td&&td.data)?td.data.map(m=>m.id):[]; var sel = document.getElementById('chatEngineSelect'); onlineHordeTextModels.slice(0,10).forEach(id=>addOptionIfMissing(sel, 'horde:'+id, '🌐 Free: AI Horde '+id)); return 'Horde Text: '+safeLen(onlineHordeTextModels); } } catch(_){} return ''; })();
+      var p5 = (async () => { if (!GEMINI_KEY) return ''; try { var r = await callGeminiAPI('models', { method:'GET' }, 3500); if (r.ok) { var d = await r.json(); discoveredGeminiModels = (Array.isArray(d&&d.models)?d.models:[]).filter(m=>Array.isArray(m.supportedGenerationMethods)&&m.supportedGenerationMethods.includes('generateContent')&&!/tts|image|embedding|aqa|robotics/i.test(String(m.name||''))).map(m=>String(m.name||'').replace(/^models\//,'')); return 'Gemini: '+safeLen(discoveredGeminiModels); } } catch(_){} return ''; })();
+      var p6 = (async () => { if (!ELEVEN_KEY) return ''; try { var er = await fetchWithTimeout('https://api.elevenlabs.io/v1/voices', { headers:{'xi-api-key':ELEVEN_KEY} }, 3500); if (er.ok) { var ed = await er.json(); if (Array.isArray(ed&&ed.voices)&&ed.voices.length) { fillElSelects(ed.voices); return 'ElevenLabs: '+ed.voices.length; } } } catch(_){} return ''; })();
+      diag.textContent = (await Promise.all([p1,p2,p3,p4,p5,p6])).filter(Boolean).join(' | ') || 'Ready';
+    }
+    try { discoverModels(); } catch (_) {}
+
+    function clearChat() { if (activeChatAbort) { activeChatAbort.abort(); activeChatAbort = null; } chatHistory = []; document.getElementById('chatBtn').disabled = false; document.getElementById('contBtn').disabled = false; document.getElementById('chatBox').innerHTML = '<div class="msg ai" id="chatWelcomeMsg">'+(currentLang==='ru'?'Чат очищен. Пиши!':'Chat cleared. Ask anything!')+'</div>'; document.getElementById('chatEngineInfo').textContent = 'Ready'; }
+    function getCleanHistory(hist) { var clean = []; for (var i = 0; i < hist.length; i++) { var item = hist[i]; if (!item || !item.content) continue; if (clean.length === 0 && item.role !== 'user') continue; if (clean.length > 0 && clean[clean.length - 1].role === item.role) clean[clean.length - 1] = item; else clean.push(item); } return clean; }
+
+    async function callGeminiFastJSON(history, signal, statusCb) {
+      if (!GEMINI_KEY) throw new Error('Gemini API key not set');
+      var cands = safeLen(discoveredGeminiModels) > 0 ? discoveredGeminiModels.slice(0, 3) : ['gemini-2.5-flash', 'gemma-4-31b-it'], cleanHist = getCleanHistory(history), lastErr = '';
+      for (var i = 0; i < cands.length; i++) {
+        var model = cands[i]; statusCb('Google (' + model + ')...');
+        var isGemma = /gemma/i.test(model), contents = cleanHist.slice(-10).map(m => ({ role: m.role === 'assistant' ? 'model' : 'user', parts: [{ text: String(m.content || '') }] }));
+        if (isGemma && safeLen(contents) > 0) contents[0].parts[0].text = '[You are EWRIFING, helpful AI. Reply in user language.]\n' + contents[0].parts[0].text;
+        var bodyObj = { contents: contents, generationConfig: { maxOutputTokens: 2048, temperature: 0.7 } };
+        if (!isGemma) bodyObj.systemInstruction = { parts: [{ text: 'You are EWRIFING, a helpful AI assistant. Reply clearly in the user language.' }] };
+        var res = await callGeminiAPI('models/' + model + ':generateContent', { method: 'POST', body: JSON.stringify(bodyObj) }, 8000, signal), data = await res.json().catch(() => ({}));
+        if (!res.ok) { lastErr = (data && data.error && data.error.message) || ('HTTP ' + res.status); continue; }
+        var txt = ((data?.candidates?.[0]?.content?.parts) || []).map(p => p.text || '').join('').trim();
+        if (txt) return { engine: 'Google ' + model, text: txt };
+      }
+      throw new Error(lastErr || 'Gemini error');
+    }
+    async function callPollinationsEngine(history, modelId, signal, statusCb) {
+      var m = modelId || 'openai'; statusCb('Pollinations (' + m + ')...');
+      var pr = await fetchWithTimeout('https://text.pollinations.ai/openai', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ model: m, messages: [{ role: 'system', content: 'You are EWRIFING, a helpful AI assistant. Reply in the user language.' }, ...getCleanHistory(history).slice(-8)] }) }, 12000, signal);
+      if (!pr.ok) throw new Error('Pollinations HTTP ' + pr.status);
+      var pd = await pr.json(), txt = pd?.choices?.[0]?.message?.content; if (!txt) throw new Error('Empty Pollinations reply');
+      return { engine: 'Pollinations (' + m + ')', text: String(txt).trim() };
+    }
+    async function callHordeEngine(history, modelId, signal, statusCb) {
+      statusCb('AI Horde...'); var cleanHist = getCleanHistory(history).slice(-6);
+      if (safeLen(onlineHordeTextModels) === 0) { try { var mr = await fetchWithTimeout('https://oai.aihorde.net/v1/models', {}, 4000, signal); if (mr.ok) { var md = await mr.json(); onlineHordeTextModels = Array.isArray(md&&md.data)?md.data.map(m=>m.id):[]; } } catch (_) {} }
+      var picked = (modelId && modelId !== 'auto') ? [modelId] : onlineHordeTextModels.slice(0, 5);
+      if (safeLen(picked) > 0) {
+        try {
+          var r = await fetchWithTimeout('https://oai.aihorde.net/v1/chat/completions', { method: 'POST', headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer 0000000000' }, body: JSON.stringify({ models: picked, messages: [{ role: 'system', content: 'You are EWRIFING, helpful AI.' }, ...cleanHist], max_tokens: 800, temperature: 0.7, horde: { include_reasoning: false } }) }, 22000, signal);
+          if (r.ok) { var data = await r.json(), mObj = data?.choices?.[0]?.message; var txt = String((mObj && (mObj.content || mObj.reasoning_content)) || '').trim(); if (txt) return { engine: 'AI Horde (' + (data.model || picked[0]) + ')', text: txt }; }
+        } catch (_) {}
+      }
+      var recent = cleanHist.slice(-4).map(m => (m.role === 'user' ? 'User: ' : 'Assistant: ') + m.content).join('\n');
+      var res = await fetchWithTimeout('https://aihorde.net/api/v2/generate/text/async', { method: 'POST', headers: { 'Content-Type': 'application/json', 'apikey': '0000000000', 'Client-Agent': 'EWRIFING:21.0:local' }, body: JSON.stringify({ prompt: 'System: Reply in user language.\n' + recent + '\nAssistant:', params: { max_length: 160, max_context_length: 1024, temperature: 0.7 } }) }, 8000, signal);
+      var job = await res.json(); if (!res.ok || !job || !job.id) throw new Error((job && job.message) || 'AI Horde busy');
+      for (var i = 0; i < 25; i++) {
+        if (signal && signal.aborted) throw new Error('Aborted');
+        await new Promise(r => setTimeout(r, 2000));
+        var st = await (await fetchWithTimeout('https://aihorde.net/api/v2/generate/text/status/' + job.id, {}, 5000, signal)).json();
+        if (st && st.done) { var outTxt = String(st?.generations?.[0]?.text || '').split(/\nUser:/i)[0].trim(); if (outTxt) return { engine: 'AI Horde', text: outTxt }; break; }
+        statusCb('AI Horde queue: ' + ((st && st.queue_position) || 0) + '...');
+      }
+      throw new Error('AI Horde timeout');
+    }
+    async function runChatTurn(userText, isContinuation) {
+      var box = document.getElementById('chatBox'), btn = document.getElementById('chatBtn'), contBtn = document.getElementById('contBtn'), info = document.getElementById('chatEngineInfo'), engineMode = document.getElementById('chatEngineSelect').value;
+      if (activeChatAbort) activeChatAbort.abort(); activeChatAbort = new AbortController(); var mySignal = activeChatAbort.signal;
+      var addedUserMsg = isContinuation ? 'Continue your previous answer.' : userText;
+      if (!isContinuation) { var uDiv = document.createElement('div'); uDiv.className = 'msg user'; uDiv.textContent = userText; box.appendChild(uDiv); }
+      chatHistory.push({ role: 'user', content: addedUserMsg });
+      var aiMsg = document.createElement('div'); aiMsg.className = 'msg ai'; aiMsg.textContent = '...'; box.appendChild(aiMsg); box.scrollTop = box.scrollHeight;
+      btn.disabled = true; contBtn.disabled = true;
+      try {
+        var result = null, statusFn = s => { if (!mySignal.aborted) aiMsg.textContent = s; };
+        if (engineMode === 'auto') { try { result = await callPollinationsEngine(chatHistory, 'openai', mySignal, statusFn); } catch (_) { if (GEMINI_KEY) { try { result = await callGeminiFastJSON(chatHistory, mySignal, statusFn); } catch (__) { result = await callHordeEngine(chatHistory, 'auto', mySignal, statusFn); } } else result = await callHordeEngine(chatHistory, 'auto', mySignal, statusFn); } }
+        else if (engineMode === 'gemini') result = await callGeminiFastJSON(chatHistory, mySignal, statusFn);
+        else if (engineMode.startsWith('pollinations:')) result = await callPollinationsEngine(chatHistory, engineMode.split(':')[1], mySignal, statusFn);
+        else result = await callHordeEngine(chatHistory, engineMode.replace(/^horde:/, ''), mySignal, statusFn);
+        var fullReply = String(result.text || ''); if (!fullReply) throw new Error('Empty reply');
+        info.textContent = result.engine; chatHistory.push({ role: 'assistant', content: fullReply });
+        var idx = 0;
+        await new Promise(resolve => {
+          var typer = setInterval(() => {
+            if (mySignal.aborted) { clearInterval(typer); resolve(); return; }
+            var step = Math.max(6, Math.ceil((fullReply.length - idx) / 14)); idx = Math.min(fullReply.length, idx + step);
+            aiMsg.textContent = fullReply.slice(0, idx) + (idx < fullReply.length ? '▌' : ''); box.scrollTop = box.scrollHeight;
+            if (idx >= fullReply.length) { clearInterval(typer); resolve(); }
+          }, 12);
+        });
+      } catch (e) { chatHistory.pop(); if (!mySignal.aborted) { aiMsg.textContent = ''; var sp = document.createElement('span'); sp.className = 'error'; sp.textContent = formatError(e); aiMsg.appendChild(sp); } }
+      finally { btn.disabled = false; contBtn.disabled = false; box.scrollTop = box.scrollHeight; }
+    }
+    function sendChat() { var input = document.getElementById('chatInput'), text = String(input.value || '').trim(); if (!text) return; input.value = ''; runChatTurn(text, false); }
+    function continueChat() { if (safeLen(chatHistory) > 0) runChatTurn('', true); }
+
+    async function translatePromptFast(text) {
+      if (!/[^\x00-\x7F]/.test(text)) return text;
+      var srcLang = /[а-яА-ЯёЁ]/.test(text) ? 'ru' : (navigator.language || 'auto').slice(0, 2);
+      try { var r = await fetchWithTimeout('https://api.mymemory.translated.net/get?q=' + encodeURIComponent(text) + '&langpair=' + srcLang + '|en', {}, 4000); if (r.ok) { var d = await r.json(), tr = d?.responseData?.translatedText; if (tr && !String(tr).includes('MYMEMORY')) return String(tr); } } catch (_) {}
+      return text;
+    }
+    async function fetchPollinationsImage(enPrompt, modelName) {
+      var seed = Math.floor(Math.random() * 9999999);
+      var url = 'https://image.pollinations.ai/prompt/' + encodeURIComponent(enPrompt + ', high quality') + '?model=' + encodeURIComponent(modelName || 'turbo') + '&width=512&height=512&seed=' + seed + '&nologo=true';
+      var r = await fetchWithTimeout(url, {}, 20000); if (!r.ok) throw new Error('Pollinations HTTP ' + r.status);
+      if (!String(r.headers.get('content-type') || '').includes('image')) throw new Error('Not an image');
+      return URL.createObjectURL(await r.blob());
+    }
+    async function fetchHordeImage(enPrompt, modelChoice, statusCb, returnBase64) {
+      var modelsArr = Array.isArray(fastAutoModels) && fastAutoModels.length ? fastAutoModels : ['Deliberate', 'DreamShaper'];
+      var params = { sampler_name: 'k_euler_a', cfg_scale: 6.5, steps: 14, width: 512, height: 512, n: 1 };
+      if (modelChoice && modelChoice !== 'auto_fast') { modelsArr = [modelChoice]; if (/flux/i.test(modelChoice)) params = { sampler_name: 'k_euler', cfg_scale: 1, steps: 4, width: 512, height: 512, n: 1 }; else if (/z-image|turbo|lightning/i.test(modelChoice)) params = { sampler_name: 'k_euler', cfg_scale: 1, steps: 8, width: 512, height: 512, n: 1 }; }
+      var res = await fetchWithTimeout('https://aihorde.net/api/v2/generate/async', { method: 'POST', headers: { 'Content-Type': 'application/json', 'apikey': '0000000000', 'Client-Agent': 'EWRIFING:21.0:local' }, body: JSON.stringify({ prompt: enPrompt + ', high quality', models: modelsArr, params: params, nsfw: false, censor_nsfw: true, r2: !returnBase64 }) }, 9000);
+      var job = await res.json(); if (!res.ok || !job || !job.id) throw new Error((job && job.message) || 'AI Horde error');
+      for (var i = 0; i < 65; i++) {
+        await new Promise(r => setTimeout(r, 2000));
+        var chk = await (await fetchWithTimeout('https://aihorde.net/api/v2/generate/check/' + job.id, {}, 5000)).json();
+        if (chk && chk.faulted) throw new Error('AI Horde faulted');
+        if (chk && chk.is_possible === false) throw new Error('Model unavailable');
+        if (chk && chk.done) { var st = await (await fetchWithTimeout('https://aihorde.net/api/v2/generate/status/' + job.id, {}, 7000)).json(); var rawImg = st?.generations?.[0]?.img; if (!rawImg) throw new Error('No image'); return String(rawImg).startsWith('http') ? rawImg : ('data:image/webp;base64,' + rawImg); }
+        statusCb(((chk && chk.processing) ? 'Rendering...' : ('Queue: ' + ((chk && chk.queue_position) || 0))) + ' (~' + ((chk && chk.wait_time) || '?') + 's)');
+      }
+      throw new Error('Timeout');
+    }
+    async function getSmartImage(prompt, choice, statusCb, needCanvasSafe, skipTranslate) {
+      var enPrompt = skipTranslate ? prompt : await translatePromptFast(prompt);
+      if (choice === 'auto:best' || String(choice).startsWith('pollinations:')) { var pModel = choice === 'auto:best' ? 'flux' : choice.split(':')[1]; statusCb('Generating (' + pModel + ')...'); try { return await fetchPollinationsImage(enPrompt, pModel); } catch (_) { statusCb('Pollinations busy → AI Horde...'); return await fetchHordeImage(enPrompt, 'auto_fast', statusCb, needCanvasSafe); } }
+      else return await fetchHordeImage(enPrompt, String(choice).replace(/^horde:/, ''), statusCb, needCanvasSafe);
+    }
+    async function genImage() {
+      var prompt = String(document.getElementById('imgPrompt').value || '').trim(), choice = document.getElementById('imgModel').value, out = document.getElementById('imgOut'), btn = document.getElementById('imgBtn'); if (!prompt) return;
+      btn.disabled = true; out.innerHTML = '<div class="status">Starting...</div>';
+      try {
+        var src = await getSmartImage(prompt, choice, m => { out.innerHTML = ''; var d = document.createElement('div'); d.className='status'; d.textContent=m; out.appendChild(d); }, false, false);
+        out.innerHTML = ''; var im = document.createElement('img'); im.src = src; im.alt = 'EWRIFING'; var dl = document.createElement('a'); dl.className = 'download-btn'; dl.href = src; dl.target = '_blank'; dl.download = 'ewrifing-photo.webp'; dl.textContent = currentLang==='ru'?'⬇ Скачать фото':'⬇ Download Photo';
+        out.appendChild(im); out.appendChild(dl); trackActionAndMaybeShowAd();
+      } catch (e) { out.innerHTML = ''; var er = document.createElement('div'); er.className='error'; er.textContent=formatError(e); out.appendChild(er); } finally { btn.disabled = false; }
+    }
+    function loadImgElement(src) { return new Promise((res, rej) => { var img = new Image(); img.onload = () => res(img); img.onerror = () => rej(new Error('Image load error')); img.src = src; }); }
+
+    async function genVideo() {
+      var prompt = String(document.getElementById('vidPrompt').value || '').trim(), mode = document.getElementById('vidMode').value, choice = document.getElementById('vidModel').value, effect = document.getElementById('vidEffect').value, titleText = String(document.getElementById('vidTitle').value || '').trim(), withMusic = document.getElementById('vidMusic').checked, out = document.getElementById('vidOut'), btn = document.getElementById('vidBtn');
+      if (!prompt || !window.MediaRecorder || !HTMLCanvasElement.prototype.captureStream) return;
+      btn.disabled = true; var startSec = Date.now(); out.innerHTML = '<div id="vidSt" class="status">Starting... (0s)</div><div class="progress-wrap"><div id="vidProg" class="progress-bar" style="width:12%"></div></div>';
+      var statusText = 'Translating...', secTimer = setInterval(() => { var el = document.getElementById('vidSt'); if (el) el.textContent = statusText + ' (' + Math.floor((Date.now() - startSec) / 1000) + 's)'; }, 1000), vidAudioCtx = null;
+      try {
+        var enBase = await translatePromptFast(prompt), scenePrompts = mode === 'single' ? [enBase + ', dynamic action shot'] : mode === 'story2' ? [enBase + ', start of action', enBase + ', action climax'] : [enBase + ', start', enBase + ', mid-action', enBase + ', epic finale'];
+        statusText = 'Generating scenes (' + scenePrompts.length + ')...'; var doneCount = 0;
+        var imgs = await Promise.all(scenePrompts.map((sp, idx) => getSmartImage(sp, choice, m => { if (idx === 0) statusText = m; }, true, true).then(async src => { doneCount++; var bar = document.getElementById('vidProg'); if (bar) bar.style.width = (20 + Math.round((doneCount / scenePrompts.length) * 55)) + '%'; return await loadImgElement(src); })));
+        var durationMs = mode === 'single' ? 5000 : (mode === 'story2' ? 7000 : 8500); statusText = 'Rendering video...';
+        var canvas = document.createElement('canvas'); canvas.width = 640; canvas.height = 360; var ctx = canvas.getContext('2d'), particles = Array.from({ length: 45 }, () => ({ x: Math.random()*640, y: Math.random()*360, r: 1+Math.random()*2.6, vx: (Math.random()-0.5)*1.4, vy: effect==='rain'?(5+Math.random()*5):effect==='snow'?(1.2+Math.random()*2):(-0.5-Math.random()*1.4), a: 0.25+Math.random()*0.7 })), stream = canvas.captureStream(30);
+        if (withMusic) { try { var Ctx = window.AudioContext || window.webkitAudioContext; vidAudioCtx = new Ctx(); vidAudioCtx.resume().catch(() => {}); var dest = vidAudioCtx.createMediaStreamDestination(); scheduleSongNodes(vidAudioCtx, buildSongByPrompt(prompt, 'auto', 'auto', 24), vidAudioCtx.currentTime + 0.05, dest, 0.8); dest.stream.getAudioTracks().forEach(t => stream.addTrack(t)); } catch (_) {} }
+        var mime = getBestVideoMime(), recorder = mime ? new MediaRecorder(stream, { mimeType: mime }) : new MediaRecorder(stream), chunks = [];
+        recorder.ondataavailable = e => { if (e.data && e.data.size > 0) chunks.push(e.data); };
+        var recorded = new Promise(resolve => { recorder.onstop = () => resolve(new Blob(chunks, { type: mime || 'video/webm' })); });
+        recorder.start(); var startTime = performance.now();
+        function drawFrame(now) {
+          var t = Math.min(1, (now - startTime)/durationMs); ctx.clearRect(0,0,640,360);
+          var segCount = imgs.length, segFloat = t*segCount, idx = Math.min(segCount-1, Math.floor(segFloat)), localT = segFloat - idx, scale = 1.04 + 0.22*localT, panX = (idx%2===0) ? (0.2+0.6*localT) : (0.8-0.6*localT), panY = 0.5, rot = 0;
+          if (effect === 'pulse') scale += 0.05*Math.abs(Math.sin(t*Math.PI*10));
+          if (effect === 'shake') { scale = 1.14; panX = 0.5 + 0.05*Math.sin(t*65); panY = 0.5 + 0.05*Math.cos(t*55); }
+          if (effect === 'rotate') { scale = 1.25; rot = Math.sin(t*Math.PI*2)*0.08; }
+          if (effect === 'vhs') panX = 0.5 + 0.02*Math.sin(t*45);
+          drawCoverImg(ctx, imgs[idx], 640, 360, scale, panX, panY, 1, rot);
+          if (idx+1 < segCount && localT > 0.78) drawCoverImg(ctx, imgs[idx+1], 640, 360, 1.04, 0.3, 0.5, (localT-0.78)/0.22, 0);
+          renderOverlayFX(ctx, 640, 360, effect, t, particles, titleText);
+          if (t < 1) requestAnimationFrame(drawFrame); else recorder.stop();
+        }
+        requestAnimationFrame(drawFrame);
+        var blob = await recorded; clearInterval(secTimer); if (vidAudioCtx) vidAudioCtx.close().catch(() => {});
+        renderVideoResult(out, blob, 'ewrifing-video'); trackActionAndMaybeShowAd();
+      } catch (e) { clearInterval(secTimer); if (vidAudioCtx) vidAudioCtx.close().catch(() => {}); out.innerHTML = ''; var er = document.createElement('div'); er.className='error'; er.textContent=formatError(e); out.appendChild(er); } finally { btn.disabled = false; }
+    }
+
+    function getBestVideoMime() { var list = ['video/mp4;codecs=avc1', 'video/mp4', 'video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm']; for (var i = 0; i < list.length; i++) if (window.MediaRecorder && MediaRecorder.isTypeSupported(list[i])) return list[i]; return ''; }
+    function drawCoverImg(ctx, srcEl, cw, ch, scale, panX, panY, alpha, rotRad) { var sw = srcEl.videoWidth || srcEl.width || cw, sh = srcEl.videoHeight || srcEl.height || ch; if (!sw || !sh) return; ctx.save(); ctx.globalAlpha = alpha; if (rotRad) { ctx.translate(cw/2, ch/2); ctx.rotate(rotRad); ctx.translate(-cw/2, -ch/2); } var drawW = cw * scale, drawH = drawW / (sw / sh); if (drawH < ch * scale) { drawH = ch * scale; drawW = drawH * (sw / sh); } ctx.drawImage(srcEl, (cw - drawW) * panX, (ch - drawH) * panY, drawW, drawH); ctx.restore(); }
+    function getModelFilter(model) { if (model === 'ewrifing_ultimate') return 'contrast(1.16) saturate(1.28) brightness(1.04)'; if (model === 'capcut_vhs') return 'sepia(0.35) contrast(1.15) saturate(0.85)'; if (model === 'capcut_cyber') return 'contrast(1.25) saturate(1.55) hue-rotate(-12deg)'; if (model === 'capcut_vlog') return 'brightness(1.08) saturate(1.15) sepia(0.12)'; if (model === 'davinci_cinema') return 'contrast(1.22) saturate(1.08)'; if (model === 'premiere_action') return 'contrast(1.3) saturate(1.3)'; if (model === 'horror_trip') return 'contrast(1.35) saturate(0.55) hue-rotate(150deg)'; if (model === 'travel_bright') return 'brightness(1.08) saturate(1.5)'; if (model === 'noir_bw') return 'grayscale(1) contrast(1.35)'; return 'contrast(1.12) saturate(1.2)'; }
+    function renderOverlayFX(ctx, cw, ch, fx, t, particles, titleText) {
+      if (fx === 'ewrifing_ultimate') { var g = ctx.createRadialGradient(cw/2, ch/2, cw*0.2, cw/2, ch/2, cw*0.7); g.addColorStop(0, 'rgba(0,245,212,0.04)'); g.addColorStop(1, 'rgba(12,8,32,0.42)'); ctx.fillStyle = g; ctx.fillRect(0, 0, cw, ch); particles.forEach(p => { p.x += p.vx*0.6; p.y -= Math.abs(p.vy)*0.3; if (p.y < -10) p.y = ch+10; ctx.beginPath(); ctx.arc(p.x, p.y, p.r*1.5, 0, Math.PI*2); ctx.fillStyle = 'rgba(0,245,212,'+(p.a*0.45)+')'; ctx.fill(); }); }
+      if (fx === 'pulse' || fx === 'premiere_action' || fx === 'capcut_velocity') { ctx.strokeStyle = 'rgba(255,255,255,0.22)'; ctx.lineWidth = 2; for (var s = 0; s < 10; s++) { var ang = (s/10)*Math.PI*2 + t*4; ctx.beginPath(); ctx.moveTo(cw/2+Math.cos(ang)*cw*0.25, ch/2+Math.sin(ang)*ch*0.25); ctx.lineTo(cw/2+Math.cos(ang)*cw*0.6, ch/2+Math.sin(ang)*ch*0.6); ctx.stroke(); } }
+      if (fx === 'vhs' || fx === 'capcut_vhs' || fx === 'tiktok_glitch') { ctx.fillStyle = 'rgba(0,0,0,0.20)'; for (var y = 0; y < ch; y += 4) ctx.fillRect(0, y, cw, 1); if (fx === 'capcut_vhs') { ctx.fillStyle = '#39ff14'; ctx.font = 'bold ' + Math.round(cw*0.038) + 'px Courier New, monospace'; ctx.fillText('PLAY ▶   SP   REC', 14, 26); } if (Math.random() < 0.25) { ctx.fillStyle = 'rgba(0,255,255,0.20)'; ctx.fillRect(0, Math.random()*ch, cw, 5); } }
+      if (fx === 'rain') { ctx.strokeStyle = 'rgba(180,220,255,0.48)'; ctx.lineWidth = 1.2; particles.forEach(p => { p.y+=p.vy; p.x-=1.2; if(p.y>ch+10){p.y=-10;p.x=Math.random()*cw;} ctx.beginPath(); ctx.moveTo(p.x,p.y); ctx.lineTo(p.x-3,p.y+12); ctx.stroke(); }); }
+      else if (fx === 'snow' || fx === 'fire' || fx === 'cinema' || fx === 'space' || fx === 'capcut_cyber') { particles.forEach(p => { if (fx === 'space') { p.x+=(p.x-cw/2)*0.03; p.y+=(p.y-ch/2)*0.03; if(p.x<0||p.x>cw||p.y<0||p.y>ch){p.x=cw/2+(Math.random()-0.5)*100;p.y=ch/2+(Math.random()-0.5)*60;} } else if (fx === 'snow') { p.y += Math.abs(p.vy); p.x += Math.sin(t*10+p.r)*0.6; if(p.y>ch+10){p.y=-10;p.x=Math.random()*cw;} } else { p.x+=p.vx; p.y+=p.vy; if(p.y<-10)p.y=ch+10; } ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, Math.PI*2); ctx.fillStyle = fx === 'fire' ? ('rgba(255,'+Math.floor(110+Math.random()*120)+',20,'+p.a+')') : fx === 'capcut_cyber' ? ('rgba(0,220,255,'+p.a+')') : ('rgba(255,255,255,'+p.a+')'); ctx.fill(); }); }
+      if (fx === 'davinci_cinema') { var barH = Math.round(ch * 0.11); ctx.fillStyle = '#000'; ctx.fillRect(0, 0, cw, barH); ctx.fillRect(0, ch - barH, cw, barH); }
+      if (titleText) { ctx.save(); ctx.globalAlpha = Math.min(1, t*3); ctx.font = 'bold ' + Math.round(cw * 0.055) + 'px Segoe UI, sans-serif'; ctx.textAlign = 'center'; ctx.fillStyle = 'rgba(0,0,0,0.72)'; ctx.fillText(titleText, cw/2 + 2, ch - Math.round(ch*0.14) + 2); ctx.fillStyle = '#ffffff'; ctx.fillText(titleText, cw/2, ch - Math.round(ch*0.14)); ctx.restore(); }
+    }
+    function renderVideoResult(outEl, blob, baseName) {
+      var ext = (blob.type && blob.type.includes('mp4')) ? 'mp4' : 'webm', fileName = baseName + '-' + Date.now() + '.' + ext, url = URL.createObjectURL(blob);
+      outEl.innerHTML = ''; var v = document.createElement('video'); v.controls = true; v.playsInline = true; v.autoplay = true; v.loop = true; v.src = url;
+      var r = document.createElement('div'); r.className = 'row'; r.style.justifyContent = 'center'; r.style.marginTop = '4px';
+      var a = document.createElement('a'); a.id = 'autoSaveLink'; a.className = 'download-btn'; a.href = url; a.download = fileName; a.textContent = (currentLang==='ru'?'⬇ Сохранить (.'+ext+')':'⬇ Save (.'+ext+')');
+      var sh = document.createElement('button'); sh.className = 'action'; sh.textContent = currentLang==='ru'?'📱 В Галерею (Share)':'📱 Save to Gallery';
+      sh.onclick = async () => { try { var file = new File([blob], fileName, { type: blob.type || ('video/' + ext) }); if (navigator.canShare && navigator.canShare({ files: [file] })) await navigator.share({ files: [file], title: 'EWRIFING Video' }); else a.click(); } catch (err) { if (err && err.name !== 'AbortError') a.click(); } };
+      r.appendChild(a); r.appendChild(sh); outEl.appendChild(v); outEl.appendChild(r); try { a.click(); } catch (_) {}
+    }
+
+    var montageClips = [], montageAudioUrl = '', montageAudioName = '', previewAnimId = null;
+    var montageSkins = {
+      ewrifing_ultimate: { cls:'skin-ewrifing', badge:'AI', brand:'EWRIFING AI Studio', menus:['Project','AI Auto-Edit','Beat Sync','Color','Export'], left:'AI Media Bin', right:'AI Engine', exportTxt:'🚀 AI Render', widget:'<div class="hint" style="margin:0;color:var(--m-accent);">✨ AI Bokeh + Beat Zoom + Film Grade</div>' },
+      capcut_velocity: { cls:'skin-capcut', badge:'CapCut', brand:'CapCut • Velocity', menus:['Media','Audio','Text','Effects','Transitions'], left:'Media', right:'Velocity', exportTxt:'Export 1080p', widget:'<div class="hint" style="margin:0;">⚡ Auto-Flash + Beat Zoom</div>' },
+      capcut_shake: { cls:'skin-capcut', badge:'CapCut', brand:'CapCut • Flash & Shake', menus:['Media','Audio','Effects','Animation'], left:'Clips', right:'Shake', exportTxt:'Export Trend', widget:'<div class="hint" style="margin:0;">💥 Shake + White Flash</div>' },
+      capcut_vhs: { cls:'skin-vhs', badge:'REC', brand:'VHS CAMCORDER 1994', menus:['TAPE','PLAY ▶','DATE','AUDIO'], left:'TAPE', right:'VHS FX', exportTxt:'⏺ Record Tape', widget:'<div class="hint" style="margin:0;">🔋 BATT [■■■] • Scanlines</div>' },
+      capcut_cyber: { cls:'skin-tiktok', badge:'NEON', brand:'CapCut • CYBERPUNK', menus:['Media','Neon','Glow','Glitch'], left:'Media', right:'Neon Grade', exportTxt:'⚡ Export Neon', widget:'<div class="hint" style="margin:0;">🌃 Neon Glow + Particles</div>' },
+      capcut_vlog: { cls:'skin-vlog', badge:'Vlog', brand:'CapCut • Aesthetic Vlog', menus:['Clips','Filter','Music','Text'], left:'Gallery', right:'Pastel', exportTxt:'🌸 Save Vlog', widget:'<div class="hint" style="margin:0;">🌸 Soft Warm Pastel</div>' },
+      davinci_cinema: { cls:'skin-davinci', badge:'DR19', brand:'DaVinci Resolve 19', menus:['File','Edit','Trim','Timeline','Color'], left:'Media Pool', right:'Color Wheels', exportTxt:'🎬 Deliver', widget:'<div class="color-wheels"><div class="wheel"></div><div class="wheel"></div><div class="wheel"></div></div><div class="wheel-labels"><span>Lift</span><span>Gamma</span><span>Gain</span></div>' },
+      premiere_action: { cls:'skin-premiere', badge:'Pr', brand:'Adobe Premiere Pro', menus:['Assembly','Editing','Color','Effects','Audio'], left:'Project', right:'Lumetri Color', exportTxt:'Export Media', widget:'<div class="hint" style="margin:0;color:#9999ff;">Lumetri • Action Lines</div>' },
+      tiktok_glitch: { cls:'skin-tiktok', badge:'♪', brand:'TikTok Studio', menus:['+ Create','Sounds','Effects','Text'], left:'Clips', right:'TikTok FX', exportTxt:'📤 Export TikTok', widget:'<div class="hint" style="margin:0;">📺 RGB Glitch</div>' },
+      horror_trip: { cls:'skin-horror', badge:'666', brand:'Horror Cut', menus:['Clips','Dark','Flicker','Audio'], left:'Clips', right:'Dark FX', exportTxt:'💀 Export Horror', widget:'<div class="hint" style="margin:0;">👻 Cold Shadows</div>' },
+      travel_bright: { cls:'skin-travel', badge:'SUN', brand:'Travel Cut HDR', menus:['Media','HDR','Music','Titles'], left:'Photos', right:'HDR Bright', exportTxt:'🌴 Save Clip', widget:'<div class="hint" style="margin:0;">☀️ Vivid HDR</div>' },
+      noir_bw: { cls:'skin-noir', badge:'NOIR', brand:'Cinema Noir', menus:['Reel','Contrast','Grain','Titles'], left:'Reel', right:'Monochrome', exportTxt:'🎞️ Export B&W', widget:'<div class="hint" style="margin:0;">🖤 High Contrast B&W</div>' }
+    };
+    function applyMontageTheme() {
+      var val = document.getElementById('montageModel').value, skin = montageSkins[val] || montageSkins.ewrifing_ultimate;
+      document.getElementById('montageShell').className = 'nle-shell ' + skin.cls; document.getElementById('mLogoBadge').textContent = skin.badge; document.getElementById('mBrandTitle').textContent = skin.brand; document.getElementById('mLeftTitle').textContent = skin.left; document.getElementById('mRightTitle').textContent = skin.right; document.getElementById('montageExportBtn').textContent = skin.exportTxt; document.getElementById('mSpecialWidget').innerHTML = skin.widget;
+      var tm = document.getElementById('mTopMenus'); tm.innerHTML = ''; skin.menus.forEach(m => { var s = document.createElement('span'); s.textContent = m; tm.appendChild(s); }); drawMontagePreview();
+    }
+    function updateMontageAudioTrack() { var el = document.getElementById('montageAudioInfo'); if (montageAudioUrl) { el.textContent = '🎵 ' + montageAudioName; return; } el.textContent = document.getElementById('montageAutoMusic').checked ? '🎵 Auto Beat' : '🔇 Muted'; }
+    function renderMontageClipList() {
+      var box = document.getElementById('montageClipList'), pool = document.getElementById('mMediaPool'), titleTrack = document.getElementById('mTitleTrack'), txt = String(document.getElementById('montageText').value || '').trim();
+      titleTrack.innerHTML = '';
+      if (txt) { var tp = document.createElement('span'); tp.className = 'title-pill'; tp.textContent = 'Aa ' + txt.slice(0, 24); titleTrack.appendChild(tp); }
+      else { var th = document.createElement('span'); th.className = 'hint'; th.style.margin = '0'; th.textContent = currentLang==='ru'?'Титры / Эффекты':'Titles / FX'; titleTrack.appendChild(th); }
+      document.getElementById('mTimecode').textContent = '00:00:0' + Math.min(9, montageClips.length * 3) + ':00';
+      box.innerHTML = ''; pool.innerHTML = '';
+      if (!montageClips.length) {
+        var bh = document.createElement('span'); bh.className = 'hint'; bh.style.margin = '0'; bh.textContent = currentLang==='ru'?'Добавь фото или видео слева':'Add photos or videos on the left'; box.appendChild(bh);
+        var pe = document.createElement('div'); pe.className = 'nle-media-item'; pe.style.gridColumn = 'span 2'; pe.style.opacity = '0.6'; pe.textContent = currentLang==='ru'?'Пусто':'Empty'; pool.appendChild(pe); return;
+      }
+      montageClips.forEach((c, idx) => {
+        var pill = document.createElement('div'); pill.className = 'clip-pill'; var label = document.createElement('span'); label.textContent = (c.type==='video'?'🎬 ':'🖼️ ') + (idx+1) + '. ' + c.name.slice(0, 12);
+        var delBtn = document.createElement('button'); delBtn.className = 'secondary'; delBtn.style.padding = '1px 5px'; delBtn.style.fontSize = '0.72rem'; delBtn.textContent = '✕'; delBtn.onclick = () => removeMontageClip(idx);
+        pill.appendChild(label); pill.appendChild(delBtn); box.appendChild(pill);
+        var mItem = document.createElement('div'); mItem.className = 'nle-media-item'; mItem.textContent = (c.type==='video'?'🎬 ':'🖼️ ') + c.name; mItem.onclick = () => drawMontagePreview(idx); pool.appendChild(mItem);
+      });
+    }
+    function addMontageClips(inputEl) { Array.from((inputEl && inputEl.files) || []).forEach(f => montageClips.push({ file: f, name: f.name, type: String(f.type||'').startsWith('video')?'video':'image', url: URL.createObjectURL(f), imgObj: null })); inputEl.value = ''; renderMontageClipList(); drawMontagePreview(0); }
+    function removeMontageClip(idx) { montageClips.splice(idx, 1); renderMontageClipList(); drawMontagePreview(0); }
+    function clearMontageClips() { stopMontagePreview(); montageClips = []; montageAudioUrl = ''; montageAudioName = ''; updateMontageAudioTrack(); renderMontageClipList(); drawMontagePreview(); }
+    function setMontageAudio(inputEl) { var f = inputEl?.files?.[0]; if (!f) return; montageAudioUrl = URL.createObjectURL(f); montageAudioName = f.name; updateMontageAudioTrack(); inputEl.value = ''; }
+    async function drawMontagePreview(clipIndex, animT) {
+      var canvas = document.getElementById('mPreviewCanvas'); if (!canvas) return;
+      var ctx = canvas.getContext('2d'), model = document.getElementById('montageModel').value, ratio = document.getElementById('montageRatio').value, txt = String(document.getElementById('montageText').value || '').trim();
+      var cw = ratio === '9:16' ? 160 : (ratio === '1:1' ? 220 : 356), ch = ratio === '9:16' ? 240 : (ratio === '1:1' ? 220 : 200);
+      if (canvas.width !== cw || canvas.height !== ch) { canvas.width = cw; canvas.height = ch; }
+      renderMontageClipList(); ctx.clearRect(0, 0, cw, ch);
+      var t = typeof animT === 'number' ? animT : 0.35, parts = Array.from({ length: 18 }, (_, i) => ({ x:((i*53+t*90)%cw), y:((i*37+t*110)%ch), r:1.5, vx:0.3, vy:1.2, a:0.55 }));
+      if (montageClips.length > 0) {
+        var c = montageClips[clipIndex || 0] || montageClips[0];
+        if (c.type === 'image') { if (!c.imgObj) { try { c.imgObj = await loadImgElement(c.url); } catch (_) {} } if (c.imgObj) { ctx.save(); ctx.filter = getModelFilter(model); drawCoverImg(ctx, c.imgObj, cw, ch, 1.04 + 0.14*t, 0.3 + 0.4*t, 0.5, 1, 0); ctx.restore(); } }
+        else { ctx.fillStyle = '#111629'; ctx.fillRect(0, 0, cw, ch); ctx.fillStyle = '#fff'; ctx.font = 'bold 13px Segoe UI'; ctx.textAlign = 'center'; ctx.fillText('🎬 ' + c.name.slice(0, 18), cw/2, ch/2); }
+      } else {
+        var g = ctx.createLinearGradient(0, 0, cw, ch); g.addColorStop(0, '#0d1326'); g.addColorStop(1, '#1f1135'); ctx.fillStyle = g; ctx.fillRect(0, 0, cw, ch);
+        ctx.fillStyle = 'rgba(255,255,255,0.65)'; ctx.font = 'bold 12px Segoe UI'; ctx.textAlign = 'center'; ctx.fillText((montageSkins[model]?.badge || 'AI') + ' MONITOR', cw/2, ch/2 - 6);
+        ctx.fillStyle = 'rgba(255,255,255,0.38)'; ctx.font = '10px Segoe UI'; ctx.fillText(currentLang==='ru'?'Добавь фото или видео':'Add photo or video', cw/2, ch/2 + 12);
+      }
+      renderOverlayFX(ctx, cw, ch, model, t, parts, txt);
+    }
+    function stopMontagePreview() { if (previewAnimId) { cancelAnimationFrame(previewAnimId); previewAnimId = null; } }
+    function toggleMontagePreview() { if (previewAnimId) { stopMontagePreview(); return; } var start = performance.now(); function loop(now) { drawMontagePreview(0, ((now - start) % 3000) / 3000); previewAnimId = requestAnimationFrame(loop); } previewAnimId = requestAnimationFrame(loop); }
+    applyMontageTheme();
+
+    async function exportMontage() {
+      stopMontagePreview(); var out = document.getElementById('montageOut'), btn = document.getElementById('montageExportBtn');
+      if (!montageClips.length || !window.MediaRecorder || !HTMLCanvasElement.prototype.captureStream) return;
+      var model = document.getElementById('montageModel').value, ratio = document.getElementById('montageRatio').value, textOverlay = String(document.getElementById('montageText').value || '').trim(), speed = parseFloat(document.getElementById('montageSpeed').value) || 1, useAutoMusic = document.getElementById('montageAutoMusic').checked;
+      var cw = ratio === '9:16' ? 540 : (ratio === '1:1' ? 600 : 854), ch = ratio === '9:16' ? 960 : (ratio === '1:1' ? 600 : 480);
+      btn.disabled = true; out.innerHTML = '<div id="mStatus" class="status">Exporting...</div><div class="progress-wrap"><div id="mProg" class="progress-bar" style="width:8%"></div></div>';
+      var canvas = document.createElement('canvas'); canvas.width = cw; canvas.height = ch; var ctx = canvas.getContext('2d'), particles = Array.from({ length: 42 }, () => ({ x: Math.random()*cw, y: Math.random()*ch, r: 1+Math.random()*2.5, vx: (Math.random()-0.5)*1.2, vy: 1.5+Math.random()*3, a: 0.3+Math.random()*0.6 })), stream = canvas.captureStream(30), mAudioCtx = null, customAudioEl = null;
+      try {
+        var Ctx = window.AudioContext || window.webkitAudioContext;
+        if (montageAudioUrl && Ctx) { mAudioCtx = new Ctx(); mAudioCtx.resume().catch(() => {}); customAudioEl = new Audio(montageAudioUrl); customAudioEl.loop = true; var srcNode = mAudioCtx.createMediaElementSource(customAudioEl), dest = mAudioCtx.createMediaStreamDestination(); srcNode.connect(dest); dest.stream.getAudioTracks().forEach(t => stream.addTrack(t)); customAudioEl.play().catch(() => {}); }
+        else if (useAutoMusic && Ctx) { mAudioCtx = new Ctx(); mAudioCtx.resume().catch(() => {}); var dest2 = mAudioCtx.createMediaStreamDestination(), gPrompt = model==='ewrifing_ultimate'?'synthwave':model.includes('cyber')?'cyberpunk':model.includes('vhs')?'synthwave':model.includes('horror')?'horror':model.includes('vlog')?'lofi':'phonk'; scheduleSongNodes(mAudioCtx, buildSongByPrompt(gPrompt, 'auto', 'auto', 48), mAudioCtx.currentTime + 0.05, dest2, 0.75); dest2.stream.getAudioTracks().forEach(t => stream.addTrack(t)); }
+      } catch (_) {}
+      var mime = getBestVideoMime(), recorder = mime ? new MediaRecorder(stream, { mimeType: mime }) : new MediaRecorder(stream), chunks = [];
+      recorder.ondataavailable = e => { if (e.data && e.data.size > 0) chunks.push(e.data); };
+      var recorded = new Promise(resolve => { recorder.onstop = () => resolve(new Blob(chunks, { type: mime || 'video/webm' })); });
+      try {
+        recorder.start(); var modelFilter = getModelFilter(model);
+        for (var i = 0; i < montageClips.length; i++) {
+          var clip = montageClips[i], stEl = document.getElementById('mStatus'), pBar = document.getElementById('mProg');
+          if (stEl) stEl.textContent = 'Clip ' + (i+1) + '/' + montageClips.length + '...'; if (pBar) pBar.style.width = Math.round(((i + 0.5) / montageClips.length) * 90) + '%';
+          if (clip.type === 'image') {
+            var img = await loadImgElement(clip.url), imgDur = Math.max(1200, Math.round(3000 / speed));
+            await new Promise(res => { var tStart = performance.now(); function stepImg(now) { var lt = Math.min(1, (now - tStart) / imgDur); ctx.clearRect(0, 0, cw, ch); ctx.save(); ctx.filter = modelFilter; var sc = (model==='capcut_velocity'||model==='capcut_shake'||model==='ewrifing_ultimate') ? (1.06 + 0.22*lt + 0.05*Math.abs(Math.sin(lt*Math.PI*6))) : (1.02 + 0.16*lt), px = model==='capcut_shake' ? (0.5 + 0.04*Math.sin(lt*55)) : (0.3 + 0.4*lt); drawCoverImg(ctx, img, cw, ch, sc, px, 0.5, 1, 0); ctx.restore(); if ((model==='capcut_velocity'||model==='capcut_shake'||model==='ewrifing_ultimate') && lt < 0.16) { ctx.fillStyle = 'rgba(255,255,255,'+((0.16-lt)*3.5)+')'; ctx.fillRect(0,0,cw,ch); } renderOverlayFX(ctx, cw, ch, model, lt, particles, textOverlay); if (lt < 1) requestAnimationFrame(stepImg); else res(); } requestAnimationFrame(stepImg); });
+          } else {
+            var vid = document.createElement('video'); vid.src = clip.url; vid.muted = true; vid.playsInline = true; vid.playbackRate = speed;
+            await new Promise((res, rej) => { vid.onloadeddata = res; vid.onerror = () => rej(new Error('Video read error')); }); await vid.play().catch(() => {});
+            await new Promise(res => { var maxClipMs = 25000, tStart = performance.now(); function stepVid(now) { var lt = Math.min(1, (vid.currentTime || 0) / Math.max(0.5, vid.duration || 5)); ctx.clearRect(0, 0, cw, ch); ctx.save(); ctx.filter = modelFilter; var sc = (model==='capcut_velocity'||model==='ewrifing_ultimate') ? (1.04 + 0.07*Math.abs(Math.sin(lt*Math.PI*8))) : (model==='capcut_shake' ? 1.12 : 1.0), px = model==='capcut_shake' ? (0.5 + 0.04*Math.sin(lt*60)) : 0.5; drawCoverImg(ctx, vid, cw, ch, sc, px, 0.5, 1, 0); ctx.restore(); if ((model==='capcut_velocity'||model==='capcut_shake'||model==='ewrifing_ultimate') && lt < 0.08) { ctx.fillStyle = 'rgba(255,255,255,'+((0.08-lt)*6)+')'; ctx.fillRect(0,0,cw,ch); } renderOverlayFX(ctx, cw, ch, model, lt, particles, textOverlay); if (vid.ended || vid.paused || (now - tStart) > maxClipMs) res(); else requestAnimationFrame(stepVid); } requestAnimationFrame(stepVid); });
+          }
+        }
+        recorder.stop(); var finalBlob = await recorded; if (customAudioEl) customAudioEl.pause(); if (mAudioCtx) mAudioCtx.close().catch(() => {});
+        renderVideoResult(out, finalBlob, 'ewrifing-montage'); trackActionAndMaybeShowAd();
+      } catch (e) { try { recorder.stop(); } catch (_) {} if (customAudioEl) customAudioEl.pause(); if (mAudioCtx) mAudioCtx.close().catch(() => {}); out.innerHTML = ''; var er = document.createElement('div'); er.className='error'; er.textContent=formatError(e); out.appendChild(er); } finally { btn.disabled = false; }
+    }
+
+    var voiceFeaturesText = { browser: '<b>🎙️ Free Browser Voices:</b> works offline & unlimited worldwide.', elevenlabs: '<b>🧬 ElevenLabs:</b> uses your optional personal key from ⚙️.', gemini: '<b>✨ Google Gemini TTS:</b> uses your optional personal key from ⚙️.' };
+    function toggleVoiceEngine() { var eng = document.getElementById('voiceEngine').value; document.getElementById('browserVoiceSelect').style.display = eng === 'browser' ? 'block' : 'none'; document.getElementById('elVoiceSelect').style.display = eng === 'elevenlabs' ? 'block' : 'none'; document.getElementById('geminiVoiceSelect').style.display = eng === 'gemini' ? 'block' : 'none'; document.getElementById('elSyncBtn').style.display = eng === 'elevenlabs' ? 'inline-block' : 'none'; document.getElementById('voiceFeaturesCard').innerHTML = voiceFeaturesText[eng] || ''; }
+    toggleVoiceEngine();
+    async function loadElAccountVoices() { var out = document.getElementById('voiceOut'); if (!ELEVEN_KEY) { out.innerHTML = '<div class="error">Set your ElevenLabs API key in ⚙️ above.</div>'; return; } try { var r = await fetchWithTimeout('https://api.elevenlabs.io/v1/voices', { headers: { 'xi-api-key': ELEVEN_KEY } }, 8000); var d = await r.json(); if (!r.ok) throw new Error(formatError(d)); fillElSelects(d.voices || []); out.innerHTML = '<div class="status">✅ Voices loaded: ' + safeLen(d.voices) + '</div>'; } catch (e) { out.innerHTML = '<div class="error">' + formatError(e) + '</div>'; } }
+    function applyVariationPreset() {
+      var v = document.getElementById('voiceVariation').value, p = '1', r = '1';
+      if (v === 'whisper') { p = '0.85'; r = '0.68'; } else if (v === 'excited') { p = '1.35'; r = '1.25'; } else if (v === 'sad') { p = '0.75'; r = '0.72'; } else if (v === 'epic') { p = '0.45'; r = '0.82'; } else if (v === 'angry') { p = '0.6'; r = '1.22'; } else if (v === 'robot') { p = '0.25'; r = '0.85'; } else if (v === 'child') { p = '1.75'; r = '1.12'; } else if (v === 'demon') { p = '0.2'; r = '0.65'; } else if (v === 'chipmunk') { p = '2.0'; r = '1.35'; } else if (v === 'sport') { p = '1.15'; r = '1.52'; } else if (v === 'fairy') { p = '1.55'; r = '0.92'; } else if (v === 'alien') { p = '0.35'; r = '1.18'; } else if (v === 'news') { p = '0.95'; r = '1.15'; }
+      document.getElementById('pitchRange').value = p; document.getElementById('rateRange').value = r; document.getElementById('pitchVal').textContent = p; document.getElementById('rateVal').textContent = r;
+    }
+    function populateBrowserVoices() {
+      var sel = document.getElementById('browserVoiceSelect'), hint = document.getElementById('browserVoiceHint'); if (!('speechSynthesis' in window)) return;
+      var voices = window.speechSynthesis.getVoices() || []; if (!voices.length) return;
+      var pref = currentLang === 'ru' ? 'ru' : 'en', sorted = [...voices].sort((a, b) => (String(b.lang).startsWith(pref) ? 1 : 0) - (String(a.lang).startsWith(pref) ? 1 : 0));
+      sel.innerHTML = ''; sorted.forEach(v => { var opt = document.createElement('option'); opt.value = v.name; opt.textContent = v.name + ' (' + v.lang + ')'; sel.appendChild(opt); }); hint.textContent = 'Available voices: ' + voices.length;
+    }
+    try { if ('speechSynthesis' in window) { populateBrowserVoices(); window.speechSynthesis.onvoiceschanged = populateBrowserVoices; } } catch (_) {}
+    function stopVoice() { try { if (window.speechSynthesis) window.speechSynthesis.cancel(); } catch (_) {} document.querySelectorAll('#voiceOut audio').forEach(a => a.pause()); }
+    function speakBrowserNow(text, out, note) {
+      if (!('speechSynthesis' in window)) return; window.speechSynthesis.cancel();
+      var v = document.getElementById('voiceVariation').value, finalText = (v === 'robot' || v === 'alien') ? text.split(/\s+/).join('... ') : (v === 'whisper' || v === 'sad' || v === 'demon') ? text.replace(/,/g, '... ').replace(/\./g, '...') : (v === 'angry' || v === 'sport') ? text.split(' ').join('! ') : text;
+      var utter = new SpeechSynthesisUtterance(finalText), found = (window.speechSynthesis.getVoices() || []).find(x => x.name === document.getElementById('browserVoiceSelect').value);
+      if (found) utter.voice = found; utter.lang = /[а-яА-Я]/.test(text) ? 'ru-RU' : 'en-US'; utter.pitch = parseFloat(document.getElementById('pitchRange').value) || 1; utter.rate = parseFloat(document.getElementById('rateRange').value) || 1;
+      window.speechSynthesis.speak(utter); out.innerHTML = ''; var st = document.createElement('div'); st.className='status'; st.textContent = '🔊 Speaking (pitch: ' + utter.pitch + ', rate: ' + utter.rate + ')' + (note ? ' — ' + note : ''); out.appendChild(st); trackActionAndMaybeShowAd();
+    }
+    function pcm16Base64ToBlob(b64, sr) { var bin = atob(b64), pcmLen = bin.length, buffer = new ArrayBuffer(44 + pcmLen), view = new DataView(buffer), ws = (o, s) => { for (var i = 0; i < s.length; i++) view.setUint8(o + i, s.charCodeAt(i)); }; ws(0,'RIFF'); view.setUint32(4,36+pcmLen,true); ws(8,'WAVE'); ws(12,'fmt '); view.setUint32(16,16,true); view.setUint16(20,1,true); view.setUint16(22,1,true); view.setUint32(24,sr||24000,true); view.setUint32(28,(sr||24000)*2,true); view.setUint16(32,2,true); view.setUint16(34,16,true); ws(36,'data'); view.setUint32(40,pcmLen,true); var bytes = new Uint8Array(buffer, 44); for (var i = 0; i < pcmLen; i++) bytes[i] = bin.charCodeAt(i); return new Blob([buffer], { type: 'audio/wav' }); }
+    async function fetchElevenLabsTTSBlob(text, voiceId) { if (!ELEVEN_KEY) throw new Error('ElevenLabs API key not set'); var r = await fetchWithTimeout('https://api.elevenlabs.io/v1/text-to-speech/' + voiceId, { method: 'POST', headers: { 'Content-Type': 'application/json', 'xi-api-key': ELEVEN_KEY }, body: JSON.stringify({ text: text, model_id: 'eleven_multilingual_v2', voice_settings: { stability: 0.45, similarity_boost: 0.8 } }) }, 25000); if (!r.ok) throw new Error(formatError(await r.json().catch(() => ({})))); return await r.blob(); }
+    async function fetchGeminiTTSBlob(text, voiceName, styleDesc) { if (!GEMINI_KEY) throw new Error('Gemini API key not set'); var prompt = styleDesc ? ('Say this in the style of (' + styleDesc + '): ' + text) : text, lastErr = ''; for (var m of ['gemini-2.5-flash-preview-tts', 'gemini-2.5-pro-preview-tts']) { var r = await callGeminiAPI('models/' + m + ':generateContent', { method: 'POST', body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }], generationConfig: { responseModalities: ['AUDIO'], speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: voiceName } } } } }) }, 12000); if (r.ok) { var d = await r.json(), b64 = d?.candidates?.[0]?.content?.parts?.[0]?.inlineData?.data; if (b64) return pcm16Base64ToBlob(b64, 24000); } else lastErr = formatError(await r.json().catch(() => ({}))); } throw new Error(lastErr || 'Gemini TTS error'); }
+    async function genVoice() {
+      var text = String(document.getElementById('voiceText').value || '').trim(), eng = document.getElementById('voiceEngine').value, variation = document.getElementById('voiceVariation').value, desc = String(document.getElementById('voiceDesc').value || '').trim(), out = document.getElementById('voiceOut'), btn = document.getElementById('voiceBtn');
+      if (!text) return; if (eng === 'browser') { speakBrowserNow(text, out, ''); return; }
+      btn.disabled = true;
+      try {
+        if (eng === 'elevenlabs') { var url = URL.createObjectURL(await fetchElevenLabsTTSBlob(text, document.getElementById('elVoiceSelect').value)); out.innerHTML = '<audio controls autoplay src="' + url + '"></audio><a class="download-btn" href="' + url + '" download="ewrifing-el.mp3">⬇ Download</a>'; trackActionAndMaybeShowAd(); return; }
+        var vn = document.getElementById('geminiVoiceSelect').value, wUrl = URL.createObjectURL(await fetchGeminiTTSBlob(text, vn, [variation, desc].filter(Boolean).join(', '))); out.innerHTML = '<audio controls autoplay src="' + wUrl + '"></audio><a class="download-btn" href="' + wUrl + '" download="ewrifing-gem.wav">⬇ Download</a>'; trackActionAndMaybeShowAd();
+      } catch (e) { speakBrowserNow(text, out, formatError(e).slice(0, 35)); } finally { btn.disabled = false; }
+    }
+    async function applyEffectsToBlob(blob) {
+      var out = document.getElementById('voiceOut'); out.innerHTML = '<div class="status">Applying FX...</div>';
+      var Ctx = window.AudioContext || window.webkitAudioContext, tmp = new Ctx(), decoded = await tmp.decodeAudioData(await blob.arrayBuffer()); tmp.close().catch(() => {});
+      var effect = document.getElementById('micEffect').value, rate = effect === 'demon' ? 0.68 : (effect === 'chipmunk' ? 1.6 : 1.0), sr = decoded.sampleRate || 44100, off = new (window.OfflineAudioContext || window.webkitOfflineAudioContext)(1, Math.ceil(decoded.length / rate) + sr, sr), src = off.createBufferSource(); src.buffer = decoded; src.playbackRate.value = rate;
+      if (effect === 'robot' || effect === 'alien') { var ring = off.createOscillator(), rg = off.createGain(); ring.frequency.value = effect==='alien'?120:55; rg.gain.value = 0.78; ring.connect(rg.gain); src.connect(rg).connect(off.destination); ring.start(0); }
+      else if (effect === 'echo') { var del = off.createDelay(), dg = off.createGain(); del.delayTime.value = 0.25; dg.gain.value = 0.5; src.connect(off.destination); src.connect(del).connect(dg).connect(del); dg.connect(off.destination); }
+      else if (effect === 'radio') { var bp = off.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 1400; bp.Q.value = 2.5; src.connect(bp).connect(off.destination); }
+      else if (effect === 'underwater') { var lp = off.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 420; src.connect(lp).connect(off.destination); }
+      else src.connect(off.destination);
+      src.start(0); var objUrl = URL.createObjectURL(monoBufferToWavBlob(await off.startRendering())); out.innerHTML = '<audio controls autoplay src="' + objUrl + '"></audio><a class="download-btn" href="' + objUrl + '" download="ewrifing-effect.wav">⬇ Download</a>'; trackActionAndMaybeShowAd();
+    }
+    async function handleVoiceFile(el) { var f = el?.files?.[0]; if (!f) return; try { await applyEffectsToBlob(f); } catch (e) { document.getElementById('voiceOut').innerHTML = ''; var er = document.createElement('div'); er.className='error'; er.textContent=formatError(e); document.getElementById('voiceOut').appendChild(er); } el.value = ''; }
+    var micRec = null, micChunks = [], micStream = null;
+    async function toggleMicRecord() {
+      var btn = document.getElementById('micRecBtn'), out = document.getElementById('voiceOut');
+      if (micRec && micRec.state === 'recording') { micRec.stop(); btn.textContent = I18N[currentLang].btn_rec; return; }
+      if (!navigator.mediaDevices?.getUserMedia || location.protocol === 'file:') { out.innerHTML = '<div class="error">Mic requires https:// or localhost</div>'; return; }
+      try { micStream = await navigator.mediaDevices.getUserMedia({ audio: true }); micChunks = []; micRec = new MediaRecorder(micStream); micRec.ondataavailable = e => { if (e.data?.size > 0) micChunks.push(e.data); }; micRec.onstop = async () => { micStream.getTracks().forEach(t => t.stop()); await applyEffectsToBlob(new Blob(micChunks, { type: 'audio/webm' })); }; micRec.start(); btn.textContent = '⏹'; out.innerHTML = '<div class="status">🔴 Recording...</div>'; }
+      catch (e) { out.innerHTML = ''; var er = document.createElement('div'); er.className='error'; er.textContent=formatError(e); out.appendChild(er); }
+    }
+
+    function stopMusic() { if (lyricsSyncTimer) { clearInterval(lyricsSyncTimer); lyricsSyncTimer = null; } lastSpokenLineIdx = -1; if (liveMusicCtx) { try { liveMusicCtx.close(); } catch (_) {} liveMusicCtx = null; } try { if (window.speechSynthesis) window.speechSynthesis.cancel(); } catch (_) {} document.querySelectorAll('#musicOut audio').forEach(a => a.pause()); }
+    function midiToFreq(midi) { return 440 * Math.pow(2, (midi - 69) / 12); }
+    function pick(arr) { return arr[Math.floor(Math.random() * arr.length)]; }
+    function buildSongByPrompt(prompt, genreChoice, synthChoice, minBeats) {
+      songCounter++; var p = String(prompt || '').toLowerCase(), g = genreChoice || 'auto';
+      if (g === 'auto') { if (/колыбел|баю|lullaby|сон|малыш|котик|сказк/.test(p)) g = 'lullaby'; else if (/диско|disco/.test(p)) g = 'disco'; else if (/кибер|cyber/.test(p)) g = 'cyberpunk'; else if (/гипер|hyperpop/.test(p)) g = 'hyperpop'; else if (/блюз|blues/.test(p)) g = 'blues'; else if (/латин|реггетон|latino/.test(p)) g = 'latino'; else if (/рпг|rpg|игр|game/.test(p)) g = 'game'; else if (/метал|тяж|metal|металл/.test(p)) g = 'metal'; else if (/рок|гитар|rock|панк/.test(p)) g = 'rock'; else if (/вальс|waltz/.test(p)) g = 'waltz'; else if (/классик|бах|моцарт|classic/.test(p)) g = 'classical'; else if (/драм|dnb/.test(p)) g = 'dnb'; else if (/хоррор|ужас|страш|horror/.test(p)) g = 'horror'; else if (/регги|остров|reggae/.test(p)) g = 'reggae'; else if (/джаз|jazz/.test(p)) g = 'jazz'; else if (/восток|араб|лезгин|кавказ/.test(p)) g = 'oriental'; else if (/груст|дожд|sad|пиан|lofi|лоуфай|спокой/.test(p)) g = 'lofi'; else if (/фонк|phonk|trap|трэп|рэп|хип/.test(p)) g = 'phonk'; else if (/техно|techno|клуб|хаус|house|рейв/.test(p)) g = 'techno'; else if (/8.?бит|аркад|chiptune/.test(p)) g = 'chiptune'; else if (/эпик|оркестр|кино|epic/.test(p)) g = 'epic'; else if (/космос|space|ambient|эмбиент/.test(p)) g = 'ambient'; else if (/весел|лето|поп|happy|fun/.test(p)) g = 'pop'; else if (/синт|80|synth/.test(p)) g = 'synthwave'; else g = pick(['lofi', 'synthwave', 'pop', 'epic', 'jazz', 'disco']); }
+      var presets = { lullaby:{name:'Lullaby',bpm:[64,70],wave:'sine',pad:'sine',drums:'none',root:[48,53],scale:[0,2,4,5,7,9,12,14],progs:[[0,5,7,0],[0,9,5,7]]}, lofi:{name:'Lo-Fi Piano',bpm:[74,84],wave:'triangle',pad:'sine',drums:'lofi',root:[45,48],scale:[0,3,5,7,10,12,15],progs:[[0,5,10,7],[3,7,0,5]]}, synthwave:{name:'Synthwave 80s',bpm:[108,120],wave:'sawtooth',pad:'sawtooth',drums:'synthwave',root:[40,45],scale:[0,2,3,5,7,8,10,12],progs:[[0,8,10,7],[0,5,8,7]]}, disco:{name:'Disco 80s',bpm:[118,126],wave:'triangle',pad:'sawtooth',drums:'techno',root:[48,50],scale:[0,2,4,5,7,9,11,12],progs:[[0,9,5,7],[0,5,7,0]]}, cyberpunk:{name:'Cyberpunk',bpm:[122,136],wave:'sawtooth',pad:'square',drums:'techno',root:[36,40],scale:[0,1,3,5,7,8,10,12],progs:[[0,1,3,0],[0,8,1,7]]}, phonk:{name:'Phonk / Trap',bpm:[130,144],wave:'square',pad:'sawtooth',drums:'trap',root:[36,38],scale:[0,1,4,5,7,8,10,12],progs:[[0,0,1,0],[0,5,1,7]]}, hyperpop:{name:'Hyperpop',bpm:[154,168],wave:'square',pad:'sawtooth',drums:'trap',root:[48,52],scale:[0,2,4,7,9,12,16],progs:[[0,7,9,5],[5,7,0,9]]}, rock:{name:'Rock',bpm:[122,136],wave:'sawtooth',pad:'sawtooth',drums:'rock',root:[40,43],scale:[0,3,5,6,7,10,12],progs:[[0,3,5,0],[0,10,8,7]]}, metal:{name:'Metal',bpm:[148,165],wave:'sawtooth',pad:'square',drums:'metal',root:[36,38],scale:[0,1,3,5,6,8,10,12],progs:[[0,1,3,0],[0,6,1,0]]}, jazz:{name:'Jazz',bpm:[92,106],wave:'triangle',pad:'sine',drums:'lofi',root:[48,50],scale:[0,2,4,7,9,11,14],progs:[[2,7,0,9],[5,10,0,7]]}, blues:{name:'Blues',bpm:[82,94],wave:'triangle',pad:'sine',drums:'lofi',root:[45,48],scale:[0,3,5,6,7,10,12],progs:[[0,0,5,0],[7,5,0,7]]}, latino:{name:'Latino',bpm:[96,108],wave:'triangle',pad:'sine',drums:'trap',root:[45,48],scale:[0,2,3,5,7,8,11,12],progs:[[0,8,5,7],[0,5,7,0]]}, waltz:{name:'Waltz',bpm:[96,110],wave:'triangle',pad:'sine',drums:'none',root:[48,52],scale:[0,2,4,5,7,9,11,12],progs:[[0,5,7,0],[0,9,5,7]]}, classical:{name:'Classical',bpm:[98,112],wave:'triangle',pad:'sine',drums:'none',root:[45,48],scale:[0,2,3,5,7,8,11,12],progs:[[0,5,7,0],[0,3,7,0]]}, oriental:{name:'Oriental',bpm:[104,118],wave:'triangle',pad:'sine',drums:'lofi',root:[45,48],scale:[0,1,4,5,7,8,11,12],progs:[[0,1,0,7],[0,5,1,0]]}, techno:{name:'Techno',bpm:[126,134],wave:'sawtooth',pad:'sawtooth',drums:'techno',root:[38,43],scale:[0,3,5,7,10,12],progs:[[0,0,3,5],[0,7,3,5]]}, dnb:{name:'Drum & Bass',bpm:[165,174],wave:'sawtooth',pad:'sine',drums:'trap',root:[38,41],scale:[0,2,3,5,7,10,12],progs:[[0,5,3,7],[0,8,5,7]]}, chiptune:{name:'8-bit Arcade',bpm:[138,152],wave:'square',pad:'square',drums:'synthwave',root:[48,52],scale:[0,2,4,7,9,12,14],progs:[[0,7,9,5],[0,5,7,0]]}, game:{name:'RPG OST',bpm:[100,114],wave:'triangle',pad:'sine',drums:'rock',root:[45,48],scale:[0,2,3,5,7,9,12],progs:[[0,8,10,7],[0,5,3,7]]}, epic:{name:'Epic Orchestra',bpm:[86,96],wave:'sawtooth',pad:'sawtooth',drums:'rock',root:[38,41],scale:[0,2,3,5,7,8,11,12],progs:[[0,8,3,10],[0,5,8,7]]}, horror:{name:'Horror',bpm:[68,78],wave:'sine',pad:'sawtooth',drums:'none',root:[36,39],scale:[0,1,3,6,7,9,11],progs:[[0,1,6,0],[0,6,1,3]]}, reggae:{name:'Reggae',bpm:[80,90],wave:'triangle',pad:'sine',drums:'lofi',root:[48,50],scale:[0,2,4,7,9,12],progs:[[0,5,7,5],[0,9,5,7]]}, ambient:{name:'Space Ambient',bpm:[62,72],wave:'sine',pad:'sine',drums:'none',root:[43,48],scale:[0,2,4,7,9,12,16],progs:[[0,4,7,9],[0,5,9,7]]}, pop:{name:'Upbeat Pop',bpm:[112,124],wave:'triangle',pad:'triangle',drums:'synthwave',root:[48,53],scale:[0,2,4,5,7,9,11,12],progs:[[0,7,9,5],[5,7,4,9]]} };
+      var cfg = presets[g] || presets.lofi, bpm = Math.floor(cfg.bpm[0] + Math.random()*(cfg.bpm[1]-cfg.bpm[0])), root = pick(cfg.root), prog = pick(cfg.progs), bars = Math.max(6, Math.ceil((minBeats || 24)/4)), totalBeats = bars*4, chords=[], bass=[], melody=[], synth = synthChoice || 'auto';
+      var leadWave = synth==='musicbox'||synth==='fm'?'sine':synth==='epiano'||synth==='pluck'?'triangle':synth==='chip'?'square':(synth==='supersaw'||synth==='strings'||synth==='brass'?'sawtooth':cfg.wave), padWave = synth==='warmpad'||synth==='epiano'||synth==='musicbox'?'sine':synth==='chip'?'square':cfg.pad;
+      for (var bar = 0; bar < bars; bar++) { var b = bar * 4, cr = root + prog[bar % prog.length]; if (g === 'lullaby' || g === 'waltz' || g === 'classical') { chords.push({ notes: [cr+12,cr+16,cr+19], beat: b, dur: 3.6 }); bass.push({ midi: cr, beat: b, dur: 3.6 }); } else { chords.push({ notes: [cr+12,cr+15,cr+19,cr+24], beat: b, dur: 3.8 }); if (g==='synthwave'||g==='techno'||g==='rock'||g==='metal'||g==='disco'||g==='cyberpunk') { for (var sub=0; sub<4; sub+=0.5) bass.push({ midi:cr, beat:b+sub, dur:0.42 }); } else if (g==='phonk'||g==='dnb'||g==='latino'||g==='hyperpop') { [0,1.5,2.5].forEach(off=>bass.push({ midi:cr-12, beat:b+off, dur:0.85 })); } else { bass.push({ midi:cr, beat:b, dur:1.8 }); bass.push({ midi:cr+7, beat:b+2, dur:1.8 }); } } }
+      var motif = [], stepUnit = (g === 'lullaby' || g === 'horror') ? 1.0 : 0.5;
+      for (var t = 0; t < 8; t += stepUnit) if (Math.random() < (g==='lullaby'?0.85:0.68)) motif.push({ deg: pick(cfg.scale), offset: t, dur: g==='lullaby'?1.2:pick([0.4,0.45,0.85]) });
+      for (var phrase = 0; phrase < Math.ceil(totalBeats/8); phrase++) motif.forEach(m => { if (phrase*8+m.offset < totalBeats) melody.push({ midi: root+24+m.deg, beat: phrase*8+m.offset, dur: m.dur }); });
+      return { genre: g, synth: synth, title: cfg.name + ' #' + songCounter, bpm: bpm, wave: leadWave, padWave: padWave, drums: cfg.drums, totalBeats: totalBeats, chords: chords, bass: bass, melody: melody };
+    }
+    function scheduleSongNodes(ctx, song, startTime, destinationNode, mixScale) {
+      var dest = destinationNode || ctx.destination, beatSec = 60 / (song.bpm || 100), totalBeats = song.totalBeats || 24, master = ctx.createGain(); master.gain.value = mixScale || 0.9; master.connect(dest);
+      (song.chords || []).forEach(c => { var t0 = startTime + (c.beat||0)*beatSec, d = Math.max(0.5, (c.dur||3.5)*beatSec); (c.notes || []).forEach(midi => { var osc = ctx.createOscillator(), flt = ctx.createBiquadFilter(), g = ctx.createGain(); osc.type = song.padWave || 'sine'; osc.frequency.value = midiToFreq(midi); flt.type = 'lowpass'; flt.frequency.value = song.synth==='warmpad' ? 680 : (song.genre==='lullaby'?750:1100); var atk = song.synth==='warmpad'||song.synth==='strings' ? 0.35 : 0.16; g.gain.setValueAtTime(0.0001, t0); g.gain.linearRampToValueAtTime(0.055, t0 + atk); g.gain.exponentialRampToValueAtTime(0.0001, t0 + d); osc.connect(flt).connect(g).connect(master); osc.start(t0); osc.stop(t0 + d + 0.05); }); });
+      (song.melody || []).forEach(n => {
+        var t0 = startTime + (n.beat||0)*beatSec, d = Math.max(0.15, (n.dur||0.5)*beatSec), freq = midiToFreq(n.midi || 69);
+        if (song.synth === 'fm') { var car = ctx.createOscillator(), mod = ctx.createOscillator(), mg = ctx.createGain(), g = ctx.createGain(); car.type = 'sine'; mod.type = 'sine'; car.frequency.value = freq; mod.frequency.value = freq * 2; mg.gain.setValueAtTime(freq * 2.2, t0); mg.gain.exponentialRampToValueAtTime(freq * 0.15, t0 + d); mod.connect(mg).connect(car.frequency); g.gain.setValueAtTime(0.0001, t0); g.gain.linearRampToValueAtTime(0.22, t0 + 0.012); g.gain.exponentialRampToValueAtTime(0.0001, t0 + d); car.connect(g).connect(master); car.start(t0); mod.start(t0); car.stop(t0 + d + 0.05); mod.stop(t0 + d + 0.05); }
+        else if (song.synth === 'supersaw') { [-10, 10].forEach(det => { var osc = ctx.createOscillator(), flt = ctx.createBiquadFilter(), g = ctx.createGain(); osc.type = 'sawtooth'; osc.frequency.value = freq; osc.detune.value = det; flt.type = 'lowpass'; flt.frequency.value = 3000; g.gain.setValueAtTime(0.0001, t0); g.gain.linearRampToValueAtTime(0.13, t0 + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t0 + d); osc.connect(flt).connect(g).connect(master); osc.start(t0); osc.stop(t0 + d + 0.05); }); }
+        else { var osc = ctx.createOscillator(), flt = ctx.createBiquadFilter(), g = ctx.createGain(); osc.type = song.wave || 'triangle'; osc.frequency.value = freq; flt.type = 'lowpass'; if (song.synth === 'pluck') { flt.frequency.setValueAtTime(4200, t0); flt.frequency.exponentialRampToValueAtTime(320, t0 + Math.min(d, 0.28)); } else if (song.synth === 'brass') { flt.frequency.setValueAtTime(500, t0); flt.frequency.linearRampToValueAtTime(2200, t0 + 0.12); } else flt.frequency.value = song.genre === 'lullaby' ? 1900 : 2800; var atk = song.synth === 'brass' ? 0.08 : 0.015; g.gain.setValueAtTime(0.0001, t0); g.gain.linearRampToValueAtTime(0.24, t0 + atk); g.gain.exponentialRampToValueAtTime(0.0001, t0 + d); osc.connect(flt).connect(g).connect(master); osc.start(t0); osc.stop(t0 + d + 0.05); }
+      });
+      (song.bass || []).forEach(b => { var t0 = startTime + (b.beat||0)*beatSec, d = Math.max(0.15, (b.dur||1.2)*beatSec), osc = ctx.createOscillator(), flt = ctx.createBiquadFilter(), g = ctx.createGain(); osc.type = (song.genre==='lullaby'||song.drums==='trap') ? 'sine' : 'sawtooth'; osc.frequency.value = midiToFreq(b.midi || 45); flt.type = 'lowpass'; flt.frequency.value = song.genre==='lullaby'?240:400; g.gain.setValueAtTime(0.0001, t0); g.gain.linearRampToValueAtTime(song.genre==='lullaby'?0.18:0.28, t0 + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t0 + d); osc.connect(flt).connect(g).connect(master); osc.start(t0); osc.stop(t0 + d + 0.05); });
+      if (song.drums !== 'none' && song.drums !== 'ambient') {
+        var sr = ctx.sampleRate || 44100, noiseBuf = ctx.createBuffer(1, Math.floor(sr*0.18), sr), nd = noiseBuf.getChannelData(0); for (var i = 0; i < nd.length; i++) nd[i] = Math.random()*2 - 1;
+        for (var b = 0; b < totalBeats; b += 0.25) {
+          var t0 = startTime + b*beatSec, barPos = b % 4, kickHit = song.drums==='techno' ? (barPos%1===0) : song.drums==='metal' ? (barPos%0.5===0) : song.drums==='trap' ? (barPos===0||barPos===1.5||barPos===2.5) : (barPos===0||barPos===2);
+          if (kickHit) { var k = ctx.createOscillator(), kg = ctx.createGain(); k.type = 'sine'; k.frequency.setValueAtTime(140, t0); k.frequency.exponentialRampToValueAtTime(40, t0+0.14); kg.gain.setValueAtTime(0.38, t0); kg.gain.exponentialRampToValueAtTime(0.0001, t0+0.17); k.connect(kg).connect(master); k.start(t0); k.stop(t0+0.18); }
+          if (barPos === 1 || barPos === 3) { var sn = ctx.createBufferSource(); sn.buffer = noiseBuf; var sf = ctx.createBiquadFilter(); sf.type = 'bandpass'; sf.frequency.value = 1800; var sg = ctx.createGain(); sg.gain.setValueAtTime(0.16, t0); sg.gain.exponentialRampToValueAtTime(0.0001, t0+0.14); sn.connect(sf).connect(sg).connect(master); sn.start(t0); sn.stop(t0+0.15); }
+          if (b % 0.5 === 0) { var hh = ctx.createBufferSource(); hh.buffer = noiseBuf; var hf = ctx.createBiquadFilter(); hf.type = 'highpass'; hf.frequency.value = 7800; var hg = ctx.createGain(); hg.gain.setValueAtTime(0.045, t0); hg.gain.exponentialRampToValueAtTime(0.0001, t0+0.04); hh.connect(hf).connect(hg).connect(master); hh.start(t0); hh.stop(t0+0.045); }
+        }
+      }
+    }
+    function monoBufferToWavBlob(audioBuffer) { var samples = audioBuffer.getChannelData(0), len = samples.length, buffer = new ArrayBuffer(44 + len*2), view = new DataView(buffer), ws = (off, s) => { for (var i = 0; i < s.length; i++) view.setUint8(off+i, s.charCodeAt(i)); }; ws(0,'RIFF'); view.setUint32(4,36+len*2,true); ws(8,'WAVE'); ws(12,'fmt '); view.setUint32(16,16,true); view.setUint16(20,1,true); view.setUint16(22,1,true); view.setUint32(24,audioBuffer.sampleRate,true); view.setUint32(28,audioBuffer.sampleRate*2,true); view.setUint16(32,2,true); view.setUint16(34,16,true); ws(36,'data'); view.setUint32(40,len*2,true); var offset = 44; for (var i = 0; i < len; i++) { var s = Math.max(-1, Math.min(1, samples[i])); view.setInt16(offset, s<0 ? s*0x8000 : s*0x7FFF, true); offset += 2; } return new Blob([buffer], { type: 'audio/wav' }); }
+    function buildLyricTimeline(lines, vocalStartSec, vocalDurSec) { var totalWeight = lines.reduce((acc, l) => acc + Math.max(5, l.length), 0) || 1, cursor = vocalStartSec; return lines.map(line => { var share = (Math.max(5, line.length) / totalWeight) * vocalDurSec; var item = { text: line, start: cursor, end: cursor + share }; cursor += share; return item; }); }
+    function updateKaraokeDisplay(timeline, currentSec, speakLive, songGenre, isPlayingNow) {
+      var banner = document.getElementById('lyricsBanner'), lineEls = document.querySelectorAll('#lyricsList .lyric-line'); if (!banner || !timeline || !timeline.length) return;
+      var activeIdx = -1; for (var i = 0; i < timeline.length; i++) if (currentSec >= timeline[i].start && currentSec < timeline[i].end) { activeIdx = i; break; }
+      if (currentSec < timeline[0].start) { banner.textContent = '🎵 ...'; lastSpokenLineIdx = -1; }
+      else if (activeIdx === -1 && currentSec >= timeline[timeline.length - 1].end) banner.textContent = '🎵 ...';
+      else if (activeIdx >= 0) {
+        banner.textContent = '🎤 ' + timeline[activeIdx].text;
+        if (speakLive && isPlayingNow && activeIdx !== lastSpokenLineIdx && ('speechSynthesis' in window)) { lastSpokenLineIdx = activeIdx; try { window.speechSynthesis.cancel(); var u = new SpeechSynthesisUtterance(timeline[activeIdx].text); u.lang = /[а-яА-Я]/.test(timeline[activeIdx].text) ? 'ru-RU' : 'en-US'; u.rate = songGenre === 'lullaby' ? 0.8 : 0.96; u.pitch = songGenre === 'lullaby' ? 1.15 : 1.0; window.speechSynthesis.speak(u); } catch (_) {} }
+      }
+      lineEls.forEach((el, idx) => { el.classList.remove('current', 'past'); if (idx === activeIdx) el.classList.add('current'); else if ((activeIdx === -1 && currentSec >= timeline[timeline.length - 1].end) || (activeIdx >= 0 && idx < activeIdx)) el.classList.add('past'); });
+    }
+    async function genMusic() {
+      var prompt = String(document.getElementById('musicPrompt').value || '').trim(), lyrics = String(document.getElementById('musicLyrics').value || '').trim(), genre = document.getElementById('musicGenre').value, synthModel = document.getElementById('musicSynthModel').value, vocalEng = document.getElementById('musicVocalEngine').value, elVoiceId = document.getElementById('musicElVoice').value, useEcho = document.getElementById('musicVocalEcho').checked, out = document.getElementById('musicOut');
+      stopMusic();
+      try {
+        var Ctx = window.AudioContext || window.webkitAudioContext; if (!Ctx) throw new Error('Web Audio API unsupported');
+        liveMusicCtx = new Ctx(); liveMusicCtx.resume().catch(() => {});
+        var sr = liveMusicCtx.sampleRate || 44100, vocalBuffer = null, vocalNote = '', lines = lyrics ? lyrics.split('\n').map(s => s.trim()).filter(Boolean) : [];
+        if (safeLen(lines) > 0 && vocalEng !== 'browser' && (vocalEng === 'elevenlabs' || vocalEng === 'gemini' || ELEVEN_KEY || GEMINI_KEY)) {
+          out.innerHTML = '<div class="status">🎤 Synthesizing vocals...</div>'; var styledLyrics = lines.join('... ');
+          try { var vBlob = null; if (vocalEng === 'elevenlabs' || (vocalEng === 'auto' && ELEVEN_KEY)) { vBlob = await fetchElevenLabsTTSBlob(styledLyrics, elVoiceId); vocalNote = ' + ElevenLabs'; } else if (vocalEng === 'gemini' || (vocalEng === 'auto' && GEMINI_KEY)) { vBlob = await fetchGeminiTTSBlob(styledLyrics, 'Sulafat', 'melodic singing'); vocalNote = ' + Gemini'; } if (vBlob) vocalBuffer = await liveMusicCtx.decodeAudioData(await vBlob.arrayBuffer()); } catch (_) { vocalNote = ' + Browser Vocals'; }
+        } else if (safeLen(lines) > 0) { vocalNote = ' + Browser Vocals'; }
+        var baseSong = buildSongByPrompt(prompt, genre, synthModel, 24), neededSec = vocalBuffer ? (vocalBuffer.duration + 2.2) : (safeLen(lines) > 0 ? Math.max(14, safeLen(lines)*3.0 + 2.0) : 14), minBeats = Math.ceil((neededSec * (baseSong.bpm || 90)) / 60), song = minBeats > 24 ? buildSongByPrompt(prompt, genre, synthModel, minBeats) : baseSong; song.title = baseSong.title;
+        var durationSec = ((song.totalBeats || 24) * 60) / (song.bpm || 90) + 1.0, offline = new (window.OfflineAudioContext || window.webkitOfflineAudioContext)(1, Math.ceil(sr * durationSec), sr), hasWords = safeLen(lines) > 0;
+        scheduleSongNodes(offline, song, 0.05, offline.destination, hasWords ? 0.50 : 0.95);
+        var vocalStart = 0.7;
+        if (vocalBuffer) { var vSrc = offline.createBufferSource(); vSrc.buffer = vocalBuffer; var vGain = offline.createGain(); vGain.gain.value = 1.25; vSrc.connect(vGain); vGain.connect(offline.destination); if (useEcho) { var del = offline.createDelay(); del.delayTime.value = 0.24; var dg = offline.createGain(); dg.gain.value = 0.28; vGain.connect(del); del.connect(dg); dg.connect(offline.destination); } vSrc.start(vocalStart); }
+        var rendered = await offline.startRendering(), wavUrl = URL.createObjectURL(monoBufferToWavBlob(rendered)), timeline = [];
+        out.innerHTML = ''; var eq = document.createElement('div'); eq.className='eq'; eq.innerHTML='<span></span><span></span><span></span><span></span>'; var st = document.createElement('div'); st.className='status'; st.textContent = '▶ ' + song.title + ' (' + song.bpm + ' BPM)' + vocalNote; out.appendChild(eq); out.appendChild(st);
+        if (hasWords) { timeline = buildLyricTimeline(lines, vocalStart, vocalBuffer ? vocalBuffer.duration : Math.max(4, durationSec - 1.4)); var stage = document.createElement('div'); stage.className='lyrics-stage'; var ban = document.createElement('div'); ban.id='lyricsBanner'; ban.className='lyrics-active-banner'; ban.textContent='🎵 ...'; var lst = document.createElement('div'); lst.id='lyricsList'; lst.className='lyrics-list'; lines.forEach(line => { var div = document.createElement('div'); div.className = 'lyric-line'; div.textContent = line; lst.appendChild(div); }); stage.appendChild(ban); stage.appendChild(lst); out.appendChild(stage); }
+        var audioEl = document.createElement('audio'); audioEl.id='musicAudioEl'; audioEl.controls=true; audioEl.autoplay=true; audioEl.loop=true; audioEl.src=wavUrl; var dl = document.createElement('a'); dl.className='download-btn'; dl.href=wavUrl; dl.download='ewrifing-' + song.genre + '.wav'; dl.textContent = currentLang==='ru'?'⬇ Скачать (.wav)':'⬇ Download (.wav)'; out.appendChild(audioEl); out.appendChild(dl);
+        var speakLive = hasWords && !vocalBuffer, syncLoop = () => updateKaraokeDisplay(timeline, audioEl.currentTime || 0, speakLive, song.genre, !audioEl.paused);
+        audioEl.ontimeupdate = syncLoop; audioEl.onseeked = () => { lastSpokenLineIdx = -1; syncLoop(); }; audioEl.onpause = () => { try { if (window.speechSynthesis) window.speechSynthesis.cancel(); } catch (_) {} };
+        if (safeLen(timeline) > 0) lyricsSyncTimer = setInterval(syncLoop, 120);
+        audioEl.play().catch(() => { try { var srcNode = liveMusicCtx.createBufferSource(); srcNode.buffer = rendered; srcNode.loop = true; srcNode.connect(liveMusicCtx.destination); var fStart = liveMusicCtx.currentTime; srcNode.start(0); if (lyricsSyncTimer) clearInterval(lyricsSyncTimer); lyricsSyncTimer = setInterval(() => { if (liveMusicCtx) updateKaraokeDisplay(timeline, (liveMusicCtx.currentTime - fStart) % durationSec, speakLive, song.genre, true); }, 120); audioEl.onplay = () => { if (liveMusicCtx) { try { liveMusicCtx.close(); } catch (_) {} liveMusicCtx = null; } lastSpokenLineIdx = -1; if (lyricsSyncTimer) clearInterval(lyricsSyncTimer); lyricsSyncTimer = setInterval(syncLoop, 120); }; } catch (_) {} });
+        trackActionAndMaybeShowAd();
+      } catch (e) { out.innerHTML = ''; var er = document.createElement('div'); er.className='error'; er.textContent=formatError(e); out.appendChild(er); }
+    }
+  </script>
+</body>
+</html>
